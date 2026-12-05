@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "Moxie",
+    "slug": "moxie",
+    "scheme": "moxie",
+    "version": "1.0.0",
+    "android": {
+      "package": "com.moxie.app"
+    },
+    "web": {
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "MoxieDemoWidget",
+              "displayName": "Moxie widget demo",
+              "description": "A non-personal widget feasibility test",
+              "ios": null,
+              "android": {
+                "minWidth": 180,
+                "minHeight": 110,
+                "targetCellWidth": 3,
+                "targetCellHeight": 2,
+                "resizeMode": "both"
+              }
+            }
+          ]
+        }
+      ]
+    ]
+  }
+}
