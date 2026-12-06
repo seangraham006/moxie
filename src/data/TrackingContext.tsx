@@ -1,0 +1,56 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { ActivityType, Measure, tracking } from '../api/tracking';
+
+type TrackingContextValue = {
+  types: ActivityType[];
+  measures: Measure[];
+  loaded: boolean;
+  error: string | null;
+  reload: () => Promise<void>;
+  measureFor: (type: ActivityType) => Measure | undefined;
+};
+
+const TrackingContext = createContext<TrackingContextValue | null>(null);
+
+export function TrackingProvider({ children }: { children: React.ReactNode }) {
+  const [types, setTypes] = useState<ActivityType[]>([]);
+  const [measures, setMeasures] = useState<Measure[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const reload = useCallback(async () => {
+    try {
+      const [t, m] = await Promise.all([tracking.activityTypes(), tracking.measures()]);
+      setTypes(t);
+      setMeasures(m);
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not load activities');
+    } finally {
+      setLoaded(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    reload();
+  }, [reload]);
+
+  const value = useMemo(
+    () => ({
+      types,
+      measures,
+      loaded,
+      error,
+      reload,
+      measureFor: (type: ActivityType) => measures.find((m) => m.key === type.measure),
+    }),
+    [types, measures, loaded, error, reload],
+  );
+  return <TrackingContext.Provider value={value}>{children}</TrackingContext.Provider>;
+}
+
+export function useTracking(): TrackingContextValue {
+  const context = useContext(TrackingContext);
+  if (!context) throw new Error('useTracking must be used inside TrackingProvider');
+  return context;
+}

@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "Moxie",
+    "slug": "moxie",
+    "scheme": "moxie",
+    "version": "1.0.0",
+    "android": {
+      "package": "com.moxie.app",
+      "allowBackup": false
+    },
+    "web": {
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-secure-store"
+    ]
+  }
+}
