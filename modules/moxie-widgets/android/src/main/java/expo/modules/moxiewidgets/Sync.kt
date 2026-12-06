@@ -70,25 +70,34 @@ internal object ApiClient {
 }
 
 internal object Syncer {
-  /** Uploads queued check-ins in order. Returns how many are still waiting. */
+  /** Uploads queued check-ins in order, repeating until nothing more can be sent. Returns how many are still waiting. */
   @Synchronized
   fun flush(context: Context): Int {
-    for (item in WidgetStore.pending(context)) {
-      val config = WidgetStore.config(context) ?: break
-      when (val result = ApiClient.postCheckIn(config, item)) {
-        PostResult.Ok -> WidgetStore.remove(context, item.clientId)
-        PostResult.Retry -> break
-        is PostResult.Reject -> {
-          if (result.unauthorized) {
-            WidgetStore.clearCredential(context)
-            WidgetStore.setStatus(context, "Widget disconnected. Re-enable it in Moxie settings.")
-            break
+    while (true) {
+      val before = WidgetStore.pending(context)
+      if (before.isEmpty()) return 0
+      var progressed = false
+      for (item in before) {
+        val config = WidgetStore.config(context) ?: return WidgetStore.pending(context).size
+        when (val result = ApiClient.postCheckIn(config, item)) {
+          PostResult.Ok -> {
+            WidgetStore.remove(context, item.clientId)
+            progressed = true
           }
-          WidgetStore.remove(context, item.clientId) // will never be accepted; don't block the queue
+          PostResult.Retry -> return WidgetStore.pending(context).size
+          is PostResult.Reject -> {
+            if (result.unauthorized) {
+              WidgetStore.clearCredential(context)
+              WidgetStore.setStatus(context, "Widget disconnected. Re-enable it in Moxie settings.")
+              return WidgetStore.pending(context).size
+            }
+            WidgetStore.remove(context, item.clientId) // will never be accepted; don't block the queue
+            progressed = true
+          }
         }
       }
+      if (!progressed) return WidgetStore.pending(context).size
     }
-    return WidgetStore.pending(context).size
   }
 }
 
@@ -108,8 +117,9 @@ internal class FlushWorker(context: Context, params: WorkerParameters) : Corouti
         .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
         .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
         .build()
+      // APPEND_OR_REPLACE lets a check-in saved mid-upload queue another run instead of being dropped.
       WorkManager.getInstance(context.applicationContext)
-        .enqueueUniqueWork("moxie-check-in-sync", ExistingWorkPolicy.KEEP, request)
+        .enqueueUniqueWork("moxie-check-in-sync", ExistingWorkPolicy.APPEND_OR_REPLACE, request)
     }
   }
 }

@@ -26,6 +26,7 @@ import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -39,8 +40,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 private val CARD = Color(0xFFFFFFFF)
 private val TEXT = Color(0xFF0F172A)
@@ -83,7 +82,8 @@ private fun CheckInContent(context: Context) {
   val status = WidgetStore.status(context)
 
   Column(
-    modifier = GlanceModifier.fillMaxSize().background(ColorProvider(CARD)).cornerRadius(20.dp).padding(10.dp)
+    modifier = GlanceModifier.fillMaxSize().background(ColorProvider(CARD)).cornerRadius(20.dp).padding(10.dp),
+    verticalAlignment = Alignment.CenterVertically,
   ) {
     if (!configured) {
       Column(
@@ -156,6 +156,7 @@ class SelectCallback : ActionCallback {
 }
 
 class SaveCallback : ActionCallback {
+  // Must return quickly: Android kills a broadcast that takes about 10s. The upload runs in WorkManager.
   override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
     val (mood, fatigue) = WidgetStore.selection(context)
     if (mood == null || fatigue == null) {
@@ -167,14 +168,10 @@ class SaveCallback : ActionCallback {
     WidgetStore.enqueue(context, WidgetStore.Pending(UUID.randomUUID().toString(), mood, fatigue, now))
     WidgetStore.setLatest(context, WidgetStore.Latest(mood, fatigue, now))
     WidgetStore.clearSelection(context)
-    WidgetStore.setStatus(context, "Saving…")
-    CheckInWidget().updateAll(context)
-
-    val remaining = withContext(Dispatchers.IO) { Syncer.flush(context) }
     if (WidgetStore.config(context) != null) {
-      WidgetStore.setStatus(context, if (remaining == 0) "Saved ✓" else "Saved · will sync")
+      WidgetStore.setStatus(context, "Saved · syncing…")
+      FlushWorker.schedule(context)
     }
-    if (remaining > 0 && WidgetStore.config(context) != null) FlushWorker.schedule(context)
     CheckInWidget().updateAll(context)
   }
 }
@@ -208,7 +205,7 @@ private fun ActivityContent(context: Context) {
       Row(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
         for (shortcut in row) {
           val intent = Intent(Intent.ACTION_VIEW, Uri.parse("moxie:///?activity=${shortcut.activity}")).setPackage(context.packageName)
-          Box(modifier = GlanceModifier.defaultWeight().fillMaxSize().padding(2.dp)) {
+          Box(modifier = GlanceModifier.defaultWeight().fillMaxHeight().padding(2.dp)) {
             Box(
               modifier = GlanceModifier.fillMaxSize().background(ColorProvider(shortcut.color)).cornerRadius(12.dp)
                 .clickable(actionStartActivity(intent)),

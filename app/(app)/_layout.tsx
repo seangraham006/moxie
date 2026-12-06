@@ -24,7 +24,7 @@ export default function AppLayout() {
           headerTitleStyle: { fontWeight: '700' },
           tabBarActiveTintColor: colors.primary,
           tabBarIcon: () => null,
-          tabBarLabelStyle: { fontSize: 14, fontWeight: '600', marginBottom: 6 },
+          tabBarLabelStyle: { fontSize: 14, fontWeight: '600' },
           sceneStyle: { backgroundColor: colors.background },
         }}
       >
