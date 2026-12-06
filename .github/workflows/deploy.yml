@@ -175,6 +175,15 @@ jobs:
           echo "runtime $runtime, matching build: $has_build, app files changed: $app_changed → $action"
           echo "action=$action" >> "$GITHUB_OUTPUT"
 
+      # Settings shows which release a phone is running; the committed file is empty.
+      - name: Stamp the release into the app
+        if: steps.app.outputs.action != 'skip'
+        run: |
+          jq -n --arg commit "$GITHUB_SHA" --arg title "$(git log -1 --format=%s)" \
+            --arg date "$(git log -1 --format=%cI)" \
+            '{commit: $commit, title: $title, date: $date}' > src/release.json
+          cat src/release.json
+
       - name: Publish an over-the-air update
         if: steps.app.outputs.action == 'update'
         run: |

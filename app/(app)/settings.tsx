@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { ScrollView, Text, View } from 'react-native';
 import { MoxieWidgets } from '../../modules/moxie-widgets';
 import { useAuth } from '../../src/auth/AuthContext';
+import { release } from '../../src/lib/release';
 import { disableWidgets, enableWidgets } from '../../src/widgets/link';
 import { Button, Card, colors, ErrorText, styles } from '../../src/ui/common';
 
@@ -47,6 +48,74 @@ function WidgetsCard() {
   );
 }
 
+function formatDate(value: string | Date): string {
+  return new Date(value).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+type Check = 'idle' | 'checking' | 'downloading' | 'upToDate' | 'failed';
+
+const CHECK_TEXT: Record<Exclude<Check, 'idle'>, string> = {
+  checking: 'Checking for updates…',
+  downloading: 'Downloading the update; Moxie will restart in a moment…',
+  upToDate:
+    'You’re up to date. Releases that change native code (such as the widgets) need a new app ' +
+    'build instead; the release summary on GitHub links to it.',
+  failed: 'Couldn’t check for updates. Are you online?',
+};
+
+/** Which release is running, and a way to fetch an over-the-air update now. */
+function VersionCard() {
+  const [check, setCheck] = useState<Check>('idle');
+  const fromUpdate = !Updates.isEmbeddedLaunch && Boolean(Updates.updateId);
+
+  async function checkNow() {
+    setCheck('checking');
+    try {
+      const { isAvailable } = await Updates.checkForUpdateAsync();
+      if (!isAvailable) return setCheck('upToDate');
+      setCheck('downloading');
+      await Updates.fetchUpdateAsync();
+      await Updates.reloadAsync();
+    } catch {
+      setCheck('failed');
+    }
+  }
+
+  const muted = { fontSize: 14, color: colors.muted, lineHeight: 20 } as const;
+  return (
+    <Card title="App version" delay={240} accent={colors.primary}>
+      {release ? (
+        <>
+          <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>{release.title}</Text>
+          <Text style={muted}>
+            Released {formatDate(release.date)} · {release.commit.slice(0, 7)}
+          </Text>
+        </>
+      ) : (
+        <Text style={muted}>Development build: no release details.</Text>
+      )}
+      <Text style={muted}>
+        {fromUpdate
+          ? `Running an over-the-air update (${Updates.updateId?.slice(0, 8)}, downloaded ${
+              Updates.createdAt ? formatDate(Updates.createdAt) : 'recently'
+            }).`
+          : 'Running the version built into the app.'}
+      </Text>
+      {check !== 'idle' && (
+        <Text style={{ ...muted, color: check === 'failed' ? colors.danger : colors.text }}>{CHECK_TEXT[check]}</Text>
+      )}
+      {Updates.isEnabled && (
+        <Button
+          title="Check for updates"
+          variant="secondary"
+          onPress={checkNow}
+          busy={check === 'checking' || check === 'downloading'}
+        />
+      )}
+    </Card>
+  );
+}
+
 export default function SettingsScreen() {
   const { state, signOut } = useAuth();
   return (
@@ -59,13 +128,7 @@ export default function SettingsScreen() {
           <Button title="Sign out" variant="secondary" onPress={signOut} />
         </Card>
         {MoxieWidgets.available && <WidgetsCard />}
-        {Platform.OS !== 'web' && (
-          <Text style={{ fontSize: 12, color: colors.muted, textAlign: 'center' }}>
-            {Updates.isEmbeddedLaunch || !Updates.updateId
-              ? 'Version: built-in'
-              : `Version: update ${Updates.updateId.slice(0, 8)} · ${Updates.createdAt?.toLocaleString() ?? ''}`}
-          </Text>
-        )}
+        {Platform.OS !== 'web' && <VersionCard />}
       </View>
     </ScrollView>
   );
