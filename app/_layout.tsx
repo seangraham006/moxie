@@ -1,6 +1,22 @@
-import { Stack } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
 import { AuthProvider, useAuth } from '../src/auth/AuthContext';
+import { colors } from '../src/ui/common';
+import { SpaceBackground } from '../src/ui/SpaceBackground';
+
+// Transparent navigator backgrounds let the animated sky show behind every screen.
+const theme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: 'transparent',
+    card: colors.chrome,
+    text: colors.text,
+    border: colors.border,
+    primary: colors.primary,
+  },
+};
 
 function Routes() {
   const { state } = useAuth();
@@ -8,7 +24,7 @@ function Routes() {
   if (state.status === 'loading') {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color="#0f766e" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -16,17 +32,18 @@ function Routes() {
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: '#0f766e' },
-        headerTintColor: '#ffffff',
-        headerTitleStyle: { fontWeight: '700' },
-        contentStyle: { backgroundColor: '#f1f5f4' },
+        headerStyle: { backgroundColor: colors.chrome },
+        headerShadowVisible: false,
+        headerTintColor: colors.text,
+        headerTitleStyle: { fontWeight: '800' },
+        contentStyle: { backgroundColor: 'transparent' },
       }}
     >
       <Stack.Protected guard={state.status === 'signedIn'}>
         <Stack.Screen name="(app)" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={state.status === 'signedOut'}>
-        <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />
+        <Stack.Screen name="sign-in" options={{ headerShown: false }} />
       </Stack.Protected>
     </Stack>
   );
@@ -34,8 +51,14 @@ function Routes() {
 
 export default function RootLayout() {
   return (
-    <AuthProvider>
-      <Routes />
-    </AuthProvider>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <StatusBar style="light" />
+      <SpaceBackground />
+      <ThemeProvider value={theme}>
+        <AuthProvider>
+          <Routes />
+        </AuthProvider>
+      </ThemeProvider>
+    </View>
   );
 }

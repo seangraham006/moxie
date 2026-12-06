@@ -25,7 +25,7 @@ function WidgetsCard() {
   }
 
   return (
-    <Card title="Home-screen widgets">
+    <Card title="Home-screen widgets" delay={120} accent={colors.series[2]}>
       <Text style={{ fontSize: 15, color: colors.muted, lineHeight: 22 }}>
         Add the “Moxie check-in” and “Moxie activity” widgets from your launcher’s widget picker.
         Enabling them gives the widgets their own key, which can only add new check-ins and
@@ -50,7 +50,7 @@ export default function SettingsScreen() {
   return (
     <ScrollView contentContainerStyle={styles.screen}>
       <View style={styles.column}>
-        <Card title="Account">
+        <Card title="Account" accent={colors.series[1]}>
           <Text style={{ fontSize: 16, color: colors.text }}>
             {state.status === 'signedIn' ? state.user.email : ''}
           </Text>

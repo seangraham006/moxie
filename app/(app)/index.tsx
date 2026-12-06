@@ -6,7 +6,7 @@ import { MoxieWidgets } from '../../modules/moxie-widgets';
 import { tracking } from '../../src/api/tracking';
 import { useTracking } from '../../src/data/TrackingContext';
 import { validateValue } from '../../src/lib/validation';
-import { Button, Card, colors, ErrorText, Label, styles } from '../../src/ui/common';
+import { Button, Card, colors, ErrorText, Label, SavedText, styles } from '../../src/ui/common';
 import { ScaleInput } from '../../src/ui/ScaleInput';
 import { Select } from '../../src/ui/Select';
 import { UnitPicker } from '../../src/ui/UnitPicker';
@@ -38,11 +38,11 @@ function CheckInCard() {
   }
 
   return (
-    <Card title="How are you feeling?">
+    <Card title="How are you feeling?" accent={colors.mood}>
       <ScaleInput label="Mood" lowLabel="1 · low" highLabel="5 · great" value={mood} onChange={setMood} color={colors.mood} />
       <ScaleInput label="Mental fatigue" lowLabel="1 · fresh" highLabel="5 · exhausted" value={fatigue} onChange={setFatigue} color={colors.fatigue} />
       <ErrorText message={error} />
-      {saved && <Text style={{ color: colors.primary, fontWeight: '600' }}>{saved}</Text>}
+      <SavedText message={saved} />
       <Button title="Save check-in" onPress={save} busy={busy} />
     </Card>
   );
@@ -98,7 +98,7 @@ function ActivityCard() {
   }
 
   return (
-    <Card title="Log an activity">
+    <Card title="Log an activity" delay={120} accent={colors.series[2]}>
       {!loaded ? (
         <Text style={{ color: colors.muted }}>Loading…</Text>
       ) : loadError ? (
@@ -126,6 +126,7 @@ function ActivityCard() {
                 <TextInput
                   style={[styles.input, { flexGrow: 1, minWidth: 120 }]}
                   placeholder="0"
+                  placeholderTextColor={colors.muted}
                   keyboardType="decimal-pad"
                   value={text}
                   onChangeText={setText}
@@ -136,7 +137,7 @@ function ActivityCard() {
             </>
           ) : null}
           <ErrorText message={error} />
-          {saved && <Text style={{ color: colors.primary, fontWeight: '600' }}>{saved}</Text>}
+          <SavedText message={saved} />
           <Button title="Save activity" onPress={save} busy={busy} disabled={!type} />
         </>
       )}

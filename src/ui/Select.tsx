@@ -25,7 +25,7 @@ export function Select<T extends string>({
         onPress={() => setOpen(true)}
         style={styles.field}
       >
-        <Text style={[styles.fieldText, !selected && { color: '#94a3b8' }]}>
+        <Text style={[styles.fieldText, !selected && { color: colors.muted }]}>
           {selected?.label ?? placeholder}
         </Text>
         <Text style={styles.caret}>▾</Text>
@@ -64,16 +64,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 10,
+    borderRadius: 14,
     paddingVertical: 12,
-    paddingHorizontal: 12,
-    backgroundColor: '#fff',
+    paddingHorizontal: 14,
+    backgroundColor: colors.input,
   },
   fieldText: { fontSize: 16, color: colors.text, flexShrink: 1 },
-  caret: { color: colors.muted, fontSize: 16 },
+  caret: { color: colors.primary, fontSize: 16 },
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15,23,42,0.4)',
+    backgroundColor: 'rgba(4, 6, 24, 0.7)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
@@ -82,9 +82,12 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 420,
     maxHeight: '70%',
-    backgroundColor: '#fff',
-    borderRadius: 14,
+    backgroundColor: colors.cardSolid,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
     overflow: 'hidden',
+    boxShadow: '0px 16px 40px rgba(2, 4, 20, 0.7)',
   },
   option: { paddingVertical: 14, paddingHorizontal: 16 },
   optionSelected: { backgroundColor: colors.primaryLight },

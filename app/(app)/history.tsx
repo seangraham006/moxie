@@ -139,11 +139,11 @@ export default function HistoryScreen() {
         <Select value={range} options={RANGES} onChange={setRange} />
         <ErrorText message={error} />
 
-        <Card title="Mood & mental fatigue">
+        <Card title="Mood & mental fatigue" accent={colors.mood}>
           <LineChart series={moodSeries} yMin={1} yMax={5} yLabel="Score (1–5), every check-in" />
         </Card>
 
-        <Card title="Activity">
+        <Card title="Activity" delay={120} accent={colors.series[0]}>
           <Select
             value={chartActivity}
             onChange={setChartActivity}
@@ -155,7 +155,7 @@ export default function HistoryScreen() {
           <LineChart series={activityChart.series} yMin={0} yMax={activityChart.percent ? 1 : undefined} yLabel={activityChart.yLabel} percent={activityChart.percent} />
         </Card>
 
-        <Card title={`Entries (${entries.length})`}>
+        <Card title={`Entries (${entries.length})`} delay={240} accent={colors.series[3]}>
           {loading ? (
             <Text style={{ color: colors.muted }}>Loading…</Text>
           ) : entries.length === 0 ? (
@@ -172,7 +172,7 @@ export default function HistoryScreen() {
                   flexWrap: 'wrap',
                   paddingVertical: 8,
                   borderTopWidth: 1,
-                  borderTopColor: '#e2e8f0',
+                  borderTopColor: colors.border,
                 }}
               >
                 <View style={{ flexShrink: 1 }}>

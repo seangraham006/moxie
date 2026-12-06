@@ -23,7 +23,7 @@ export function UnitPicker({
           onPress={() => onChange(unit)}
           style={[styles.chip, unit === value && styles.chipSelected]}
         >
-          <Text style={[styles.chipText, unit === value && { color: '#fff' }]}>{unit}</Text>
+          <Text style={[styles.chipText, unit === value && { color: colors.ink }]}>{unit}</Text>
         </Pressable>
       ))}
     </View>
@@ -35,12 +35,12 @@ const styles = StyleSheet.create({
   chip: {
     paddingVertical: 10,
     paddingHorizontal: 14,
-    borderRadius: 10,
+    borderRadius: 999,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: '#fff',
+    backgroundColor: colors.input,
   },
-  chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary, boxShadow: `0px 0px 14px ${colors.primary}66` },
   chipText: { fontSize: 15, fontWeight: '600', color: colors.text },
   single: { fontSize: 16, color: colors.muted, paddingHorizontal: 6 },
 });

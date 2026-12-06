@@ -38,9 +38,9 @@ function AddActivityCard() {
   }
 
   return (
-    <Card title="Add your own activity">
+    <Card title="Add your own activity" delay={120} accent={colors.series[1]}>
       <Label>Name</Label>
-      <TextInput style={styles.input} placeholder="e.g. Cycling" value={name} onChangeText={setName} maxLength={60} />
+      <TextInput style={styles.input} placeholder="e.g. Cycling" placeholderTextColor={colors.muted} value={name} onChangeText={setName} maxLength={60} />
       <Label>What do you want to measure?</Label>
       <Select
         value={measureKey}
@@ -100,7 +100,7 @@ function ActivityRow({ type }: { type: ActivityType }) {
   }
 
   return (
-    <View style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#e2e8f0', gap: 8 }}>
+    <View style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border, gap: 8 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <View style={{ flexShrink: 1 }}>
           <Text style={{ fontSize: 16, fontWeight: '600', color: colors.text }}>{type.name}</Text>
@@ -134,7 +134,7 @@ export default function ActivitiesScreen() {
   return (
     <ScrollView contentContainerStyle={styles.screen}>
       <View style={styles.column}>
-        <Card title="Your activities">
+        <Card title="Your activities" accent={colors.series[4]}>
           <ErrorText message={error} />
           {!loaded ? <Text style={{ color: colors.muted }}>Loading…</Text> : types.map((t) => <ActivityRow key={t.id} type={t} />)}
         </Card>

@@ -15,7 +15,7 @@ export type Entry =
 function Sheet({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(15,23,42,0.4)', justifyContent: 'center', padding: 16 }}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(4, 6, 24, 0.7)', justifyContent: 'center', padding: 16 }}>
         <ScrollView contentContainerStyle={{ alignItems: 'center', flexGrow: 1, justifyContent: 'center' }}>
           <View style={{ width: '100%', maxWidth: 460 }}>{children}</View>
         </ScrollView>
@@ -68,7 +68,7 @@ export function EditEntryModal({
 
   return (
     <Sheet onClose={onClose}>
-      <Card title={entry.kind === 'checkin' ? 'Edit check-in' : `Edit ${entry.type?.name ?? 'activity'}`}>
+      <Card style={{ backgroundColor: colors.cardSolid }} title={entry.kind === 'checkin' ? 'Edit check-in' : `Edit ${entry.type?.name ?? 'activity'}`}>
         {entry.kind === 'checkin' ? (
           <>
             <ScaleInput label="Mood" lowLabel="1 · low" highLabel="5 · great" value={mood} onChange={setMood} color={colors.mood} />
@@ -80,13 +80,13 @@ export function EditEntryModal({
           <>
             <Label>{entry.measure.label}</Label>
             <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-              <TextInput style={[styles.input, { flexGrow: 1, minWidth: 120 }]} keyboardType="decimal-pad" value={text} onChangeText={setText} />
+              <TextInput style={[styles.input, { flexGrow: 1, minWidth: 120 }]} placeholderTextColor={colors.muted} keyboardType="decimal-pad" value={text} onChangeText={setText} />
               <UnitPicker units={entry.measure.units} value={unit} onChange={setUnit} />
             </View>
           </>
         ) : null}
         <Label>When (local time)</Label>
-        <TextInput style={styles.input} value={time} onChangeText={setTime} autoCapitalize="none" placeholder="YYYY-MM-DD HH:mm" />
+        <TextInput style={styles.input} value={time} onChangeText={setTime} autoCapitalize="none" placeholder="YYYY-MM-DD HH:mm" placeholderTextColor={colors.muted} />
         <ErrorText message={error} />
         <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'flex-end' }}>
           <Pressable onPress={onClose} accessibilityRole="button" style={{ justifyContent: 'center', paddingHorizontal: 8 }}>

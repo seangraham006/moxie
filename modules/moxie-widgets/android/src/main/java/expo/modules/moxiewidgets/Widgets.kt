@@ -40,12 +40,14 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
-private val CARD = Color(0xFFFFFFFF)
-private val TEXT = Color(0xFF0F172A)
-private val MUTED = Color(0xFF475569)
-private val PRIMARY = Color(0xFF0F766E)
-private val FATIGUE = Color(0xFFC2410C)
-private val CELL = Color(0xFFE2E8F0)
+// Night-sky palette shared with the app: bright flat accents carry dark "ink" text.
+private val CARD = Color(0xFF141A45)
+private val TEXT = Color(0xFFEEF1FF)
+private val MUTED = Color(0xFF9AA3D6)
+private val PRIMARY = Color(0xFF4EE6C8)
+private val FATIGUE = Color(0xFFFF8A4C)
+private val CELL = Color(0xFF252B63)
+private val INK = Color(0xFF0A0D2E)
 
 private val KIND = ActionParameters.Key<String>("kind")
 private val VALUE = ActionParameters.Key<Int>("value")
@@ -117,7 +119,7 @@ private fun CheckInContent(context: Context) {
           .clickable(actionRunCallback<SaveCallback>()),
         contentAlignment = Alignment.Center,
       ) {
-        Text("Save", style = TextStyle(color = ColorProvider(Color.White), fontWeight = FontWeight.Bold, fontSize = 14.sp))
+        Text("Save", style = TextStyle(color = ColorProvider(INK), fontWeight = FontWeight.Bold, fontSize = 14.sp))
       }
     }
   }
@@ -136,7 +138,7 @@ private fun ScoreRow(label: String, kind: String, selected: Int?, color: Color) 
             .clickable(actionRunCallback<SelectCallback>(actionParametersOf(KIND to kind, VALUE to n))),
           contentAlignment = Alignment.Center,
         ) {
-          Text("$n", style = TextStyle(color = ColorProvider(if (on) Color.White else TEXT), fontWeight = FontWeight.Bold, fontSize = 15.sp))
+          Text("$n", style = TextStyle(color = ColorProvider(if (on) INK else TEXT), fontWeight = FontWeight.Bold, fontSize = 15.sp))
         }
       }
     }
@@ -198,10 +200,10 @@ private data class WidgetActivity(
 }
 
 private val ACTIVITIES = listOf(
-  WidgetActivity("150aa2a6-aae5-587d-aafc-7f01504d68b9", "Running", WidgetActivity.Kind.DISTANCE, listOf("km", "mi"), 5.0, 0.5, 100.0, Color(0xFF2563EB)),
-  WidgetActivity("283aef01-ffe3-52f7-bfef-23dd41efde3b", "Weights", WidgetActivity.Kind.INTENSITY, listOf("scale"), 3.0, 1.0, 5.0, Color(0xFF9333EA)),
-  WidgetActivity("7eb5d8b3-67b0-5fd4-a51d-91e9a7e968d9", "Reading", WidgetActivity.Kind.DURATION, listOf("min"), 30.0, 15.0, 600.0, Color(0xFFCA8A04)),
-  WidgetActivity("a88b2c81-727b-5a72-ab5c-bf8109906a42", "Gaming", WidgetActivity.Kind.DURATION, listOf("min"), 60.0, 15.0, 600.0, Color(0xFFDB2777)),
+  WidgetActivity("150aa2a6-aae5-587d-aafc-7f01504d68b9", "Running", WidgetActivity.Kind.DISTANCE, listOf("km", "mi"), 5.0, 0.5, 100.0, Color(0xFF5B8CFF)),
+  WidgetActivity("283aef01-ffe3-52f7-bfef-23dd41efde3b", "Weights", WidgetActivity.Kind.INTENSITY, listOf("scale"), 3.0, 1.0, 5.0, Color(0xFFB46BFF)),
+  WidgetActivity("7eb5d8b3-67b0-5fd4-a51d-91e9a7e968d9", "Reading", WidgetActivity.Kind.DURATION, listOf("min"), 30.0, 15.0, 600.0, Color(0xFFFFC94D)),
+  WidgetActivity("a88b2c81-727b-5a72-ab5c-bf8109906a42", "Gaming", WidgetActivity.Kind.DURATION, listOf("min"), 60.0, 15.0, 600.0, Color(0xFFFF5CA8)),
 )
 
 private fun formatValue(activity: WidgetActivity, value: Double, unit: String): String = when (activity.kind) {
@@ -270,7 +272,7 @@ private fun ActivityContent(context: Context) {
               .clickable(actionRunCallback<ActivityCallback>(actionParametersOf(OP to "pick", ARG to index))),
             contentAlignment = Alignment.Center,
           ) {
-            Text(item.label, style = TextStyle(color = ColorProvider(if (on) Color.White else TEXT), fontWeight = FontWeight.Bold, fontSize = 12.sp), maxLines = 1)
+            Text(item.label, style = TextStyle(color = ColorProvider(if (on) INK else TEXT), fontWeight = FontWeight.Bold, fontSize = 12.sp), maxLines = 1)
           }
         }
       }
@@ -287,7 +289,7 @@ private fun ActivityContent(context: Context) {
                 .clickable(actionRunCallback<ActivityCallback>(actionParametersOf(OP to "set", ARG to n))),
               contentAlignment = Alignment.Center,
             ) {
-              Text("$n", style = TextStyle(color = ColorProvider(if (on) Color.White else TEXT), fontWeight = FontWeight.Bold, fontSize = 15.sp))
+              Text("$n", style = TextStyle(color = ColorProvider(if (on) INK else TEXT), fontWeight = FontWeight.Bold, fontSize = 15.sp))
             }
           }
         }
@@ -323,7 +325,7 @@ private fun ActivityContent(context: Context) {
           .clickable(actionRunCallback<ActivityCallback>(actionParametersOf(OP to "save", ARG to 0))),
         contentAlignment = Alignment.Center,
       ) {
-        Text("Save", style = TextStyle(color = ColorProvider(Color.White), fontWeight = FontWeight.Bold, fontSize = 14.sp))
+        Text("Save", style = TextStyle(color = ColorProvider(INK), fontWeight = FontWeight.Bold, fontSize = 14.sp))
       }
     }
   }

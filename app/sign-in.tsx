@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -10,7 +12,35 @@ import {
   View,
 } from 'react-native';
 import { ApiError } from '../src/api/client';
+import Svg, { Circle, Ellipse } from 'react-native-svg';
 import { useAuth } from '../src/auth/AuthContext';
+import { colors, glow, nativeDriver, Reveal } from '../src/ui/common';
+
+/** A little planet with a moon that keeps orbiting. */
+function Logo() {
+  const spin = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.timing(spin, { toValue: 1, duration: 6000, easing: Easing.linear, useNativeDriver: nativeDriver }),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [spin]);
+  const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+  return (
+    <View style={{ width: 84, height: 84, alignSelf: 'center' }}>
+      <Svg width={84} height={84} style={{ position: 'absolute' }}>
+        <Ellipse cx={42} cy={42} rx={38} ry={38} fill="none" stroke={colors.border} strokeWidth={1.5} strokeDasharray="3 6" />
+        <Circle cx={42} cy={42} r={22} fill={colors.primary} />
+        <Circle cx={52} cy={52} r={22} fill="#0b4f5c" opacity={0.55} />
+        <Circle cx={35} cy={35} r={5} fill="#b9fff0" opacity={0.7} />
+      </Svg>
+      <Animated.View style={{ position: 'absolute', width: 84, height: 84, transform: [{ rotate }] }}>
+        <View style={[{ position: 'absolute', left: 36, top: -2, width: 12, height: 12, borderRadius: 6, backgroundColor: colors.series[2] }, glow(colors.series[2], 12)]} />
+      </Animated.View>
+    </View>
+  );
+}
 
 export default function SignInScreen() {
   const { signIn, register } = useAuth();
@@ -38,11 +68,15 @@ export default function SignInScreen() {
       style={styles.screen}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      <Reveal style={{ width: '100%', maxWidth: 420 }}>
       <View style={styles.card}>
-        <Text style={styles.title}>{isRegister ? 'Create account' : 'Welcome back'}</Text>
+        <Logo />
+        <Text style={styles.brand}>moxie</Text>
+        <Text style={styles.title}>{isRegister ? 'Create your account' : 'Welcome back'}</Text>
         <TextInput
           style={styles.input}
           placeholder="Email"
+          placeholderTextColor={colors.muted}
           autoCapitalize="none"
           autoComplete="email"
           keyboardType="email-address"
@@ -52,6 +86,7 @@ export default function SignInScreen() {
         <TextInput
           style={styles.input}
           placeholder={isRegister ? 'Password (10+ characters)' : 'Password'}
+          placeholderTextColor={colors.muted}
           secureTextEntry
           autoComplete={isRegister ? 'new-password' : 'current-password'}
           value={password}
@@ -66,7 +101,7 @@ export default function SignInScreen() {
           onPress={submit}
         >
           {busy ? (
-            <ActivityIndicator color="#ffffff" />
+            <ActivityIndicator color={colors.ink} />
           ) : (
             <Text style={styles.buttonText}>{isRegister ? 'Create account' : 'Sign in'}</Text>
           )}
@@ -82,6 +117,7 @@ export default function SignInScreen() {
           </Text>
         </Pressable>
       </View>
+      </Reveal>
     </KeyboardAvoidingView>
   );
 }
@@ -90,31 +126,35 @@ const styles = StyleSheet.create({
   screen: { flex: 1, padding: 20, alignItems: 'center', justifyContent: 'center' },
   card: {
     width: '100%',
-    maxWidth: 420,
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    padding: 24,
+    backgroundColor: colors.card,
+    borderRadius: 28,
+    padding: 28,
     gap: 14,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: colors.border,
+    boxShadow: '0px 20px 50px rgba(2, 4, 20, 0.6)',
   },
-  title: { fontSize: 24, fontWeight: '800', color: '#0f172a' },
+  brand: { fontSize: 34, fontWeight: '900', color: colors.text, textAlign: 'center', letterSpacing: 1 },
+  title: { fontSize: 16, fontWeight: '600', color: colors.muted, textAlign: 'center', marginBottom: 6 },
   input: {
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 10,
-    paddingVertical: 12,
+    borderColor: colors.border,
+    borderRadius: 14,
+    paddingVertical: 13,
     paddingHorizontal: 14,
     fontSize: 16,
+    backgroundColor: colors.input,
+    color: colors.text,
   },
-  error: { color: '#b91c1c', fontSize: 14 },
+  error: { color: colors.danger, fontSize: 14, fontWeight: '600' },
   button: {
-    backgroundColor: '#0f766e',
-    borderRadius: 12,
+    backgroundColor: colors.primary,
+    borderRadius: 999,
     paddingVertical: 14,
     alignItems: 'center',
+    boxShadow: `0px 0px 18px ${colors.primary}66`,
   },
-  buttonPressed: { opacity: 0.7 },
-  buttonText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
-  link: { color: '#0f766e', fontSize: 15, textAlign: 'center' },
+  buttonPressed: { opacity: 0.75, transform: [{ scale: 0.98 }] },
+  buttonText: { color: colors.ink, fontSize: 16, fontWeight: '800' },
+  link: { color: colors.primary, fontSize: 15, textAlign: 'center', fontWeight: '600' },
 });
