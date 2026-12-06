@@ -48,3 +48,6 @@ modules/**/android/build/
 modules/**/android/.gradle/
 .vercel
 .env*
+
+# Built Android packages
+*.apk
