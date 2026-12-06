@@ -6,7 +6,13 @@
     "version": "1.0.0",
     "android": {
       "package": "com.moxie.app",
-      "allowBackup": false
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundImage": "./assets/adaptive-background.png",
+        "monochromeImage": "./assets/adaptive-monochrome.png",
+        "backgroundColor": "#1b1f5e"
+      }
     },
     "web": {
       "output": "single",
@@ -32,6 +38,7 @@
         "projectId": "b6aeb98e-4d07-4dd5-bc16-c46830185549"
       }
     },
-    "ios": {}
+    "ios": {},
+    "icon": "./assets/icon.png"
   }
 }

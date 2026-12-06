@@ -3,6 +3,7 @@ package expo.modules.moxiewidgets
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,6 +40,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import kotlinx.coroutines.flow.update
 
 // Night-sky palette shared with the app: bright flat accents carry dark "ink" text.
 private val CARD = Color(0xFF141A45)
@@ -52,7 +54,9 @@ private val INK = Color(0xFF0A0D2E)
 private val KIND = ActionParameters.Key<String>("kind")
 private val VALUE = ActionParameters.Key<Int>("value")
 
+/** Redraws every Moxie widget, re-reading the store. Call after changing anything they show. */
 internal suspend fun refreshAllWidgets(context: Context) {
+  WidgetStore.revision.update { it + 1 }
   CheckInWidget().updateAll(context)
   ActivityWidget().updateAll(context)
 }
@@ -77,6 +81,8 @@ class CheckInWidget : GlanceAppWidget() {
 
 @Composable
 private fun CheckInContent(context: Context) {
+  // Reading the revision makes this recompose, and so re-read the store, whenever it changes.
+  WidgetStore.revision.collectAsState().value
   val configured = WidgetStore.config(context) != null
   val (mood, fatigue) = WidgetStore.selection(context)
   val latest = WidgetStore.latest(context)
@@ -152,7 +158,7 @@ class SelectCallback : ActionCallback {
     if (value !in 1..5) return
     WidgetStore.select(context, kind, value)
     WidgetStore.setStatus(context, null)
-    CheckInWidget().updateAll(context)
+    refreshAllWidgets(context)
   }
 }
 
@@ -162,7 +168,7 @@ class SaveCallback : ActionCallback {
     val (mood, fatigue) = WidgetStore.selection(context)
     if (mood == null || fatigue == null) {
       WidgetStore.setStatus(context, "Pick both scores first")
-      CheckInWidget().updateAll(context)
+      refreshAllWidgets(context)
       return
     }
     val now = System.currentTimeMillis()
@@ -173,7 +179,7 @@ class SaveCallback : ActionCallback {
       WidgetStore.setStatus(context, "Saved$SYNCING")
       FlushWorker.schedule(context)
     }
-    CheckInWidget().updateAll(context)
+    refreshAllWidgets(context)
   }
 }
 
@@ -241,6 +247,7 @@ class ActivityWidget : GlanceAppWidget() {
 
 @Composable
 private fun ActivityContent(context: Context) {
+  WidgetStore.revision.collectAsState().value
   val configured = WidgetStore.config(context) != null
   val status = WidgetStore.activityStatus(context)
 
@@ -374,7 +381,7 @@ class ActivityCallback : ActionCallback {
         FlushWorker.schedule(context)
       }
     }
-    ActivityWidget().updateAll(context)
+    refreshAllWidgets(context)
   }
 }
 

@@ -49,6 +49,13 @@ internal object SecretBox {
 internal object WidgetStore {
   private const val PREFS = "moxie_widgets"
 
+  /**
+   * Bumped whenever the widgets should redraw. Glance only recomposes a running widget when
+   * Compose state it reads changes, and these values live in SharedPreferences, which it can't
+   * observe, so the widgets read this counter to know when to re-read them.
+   */
+  val revision = kotlinx.coroutines.flow.MutableStateFlow(0L)
+
   data class Config(val apiUrl: String, val tokenId: String, val token: String)
   data class Latest(val mood: Int, val fatigue: Int, val atMillis: Long)
   /** A queued POST to the API; [body] excludes client_id and recorded_at, which are added when sending. */
