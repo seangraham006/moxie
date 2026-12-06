@@ -1,4 +1,6 @@
+import * as Updates from 'expo-updates';
 import { useState } from 'react';
+import { Platform } from 'react-native';
 import { ScrollView, Text, View } from 'react-native';
 import { MoxieWidgets } from '../../modules/moxie-widgets';
 import { useAuth } from '../../src/auth/AuthContext';
@@ -57,6 +59,13 @@ export default function SettingsScreen() {
           <Button title="Sign out" variant="secondary" onPress={signOut} />
         </Card>
         {MoxieWidgets.available && <WidgetsCard />}
+        {Platform.OS !== 'web' && (
+          <Text style={{ fontSize: 12, color: colors.muted, textAlign: 'center' }}>
+            {Updates.isEmbeddedLaunch || !Updates.updateId
+              ? 'Version: built-in'
+              : `Version: update ${Updates.updateId.slice(0, 8)} · ${Updates.createdAt?.toLocaleString() ?? ''}`}
+          </Text>
+        )}
       </View>
     </ScrollView>
   );

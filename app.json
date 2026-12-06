@@ -14,7 +14,23 @@
     "plugins": [
       "expo-router",
       "expo-font",
-      "expo-secure-store"
-    ]
+      "expo-secure-store",
+      "expo-updates"
+    ],
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0,
+      "url": "https://u.expo.dev/b6aeb98e-4d07-4dd5-bc16-c46830185549"
+    },
+    "owner": "highhighhopess-team",
+    "extra": {
+      "eas": {
+        "projectId": "b6aeb98e-4d07-4dd5-bc16-c46830185549"
+      }
+    },
+    "ios": {}
   }
 }

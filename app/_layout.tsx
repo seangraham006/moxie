@@ -2,6 +2,7 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
 import { AuthProvider, useAuth } from '../src/auth/AuthContext';
+import { useOtaUpdates } from '../src/lib/useOtaUpdates';
 import { colors } from '../src/ui/common';
 import { SpaceBackground } from '../src/ui/SpaceBackground';
 
@@ -50,6 +51,7 @@ function Routes() {
 }
 
 export default function RootLayout() {
+  useOtaUpdates();
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <StatusBar style="light" />
