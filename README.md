@@ -1,38 +1,47 @@
 # Moxie
 
-This repository contains an early Expo Router Android and web **widget feasibility
-prototype**, not the finished product. The demo counter contains no personal data
-and is not a fatigue check-in.
+Track mood, mental fatigue and habits from an Android home-screen widget, and review,
+edit and chart everything in the app or on the web.
+
+- **Android app + web app** from one Expo Router / React Native codebase (`app/`, `src/`).
+  Both show the same screens and the same data.
+- **Native Android widgets** in Kotlin / Jetpack Glance (`modules/moxie-widgets/`).
+- **FastAPI + PostgreSQL backend** (`backend/`), the single source of truth.
+
+## What it does
+
+| Where | Feature |
+|---|---|
+| Check-in widget | Tap mood 1–5 and mental fatigue 1–5, then Save. As often as you like; each entry is timestamped. |
+| Activity widget | Pick Running (km/mi), Weights (intensity 1–5), Reading or Gaming (time, 15-min steps), set the amount, Save. |
+| App / web: Log | The same check-in and activity entry, including your own activities. |
+| App / web: History | Mood & fatigue chart, per-activity charts, a "compare everything" chart (each series scaled to its own maximum), and a list of entries you can edit or delete. Ranges: 7 / 30 / 90 / 365 days. |
+| App / web: Activities | Add, rename and delete your own activities, choosing a measurement: distance, time spent, intensity 1–5, count / reps, weight, volume or energy. |
+
+Every value is stored as entered (value + unit) **and** normalised to the measurement's
+canonical unit (km, min, kg, l, kcal…), so entries in different units chart together.
+
+### Privacy and security
+
+- Every API query is scoped to the signed-in user; tests check users cannot read or change each other's data.
+- Passwords use Argon2id; access tokens are 15-minute JWTs; refresh tokens are opaque, hashed,
+  rotated on every use, and reuse of a rotated token revokes all of that user's sessions.
+- The widgets get their own revocable **widget token** (Settings → Enable widgets). It can only
+  *create* check-ins and activity logs: it cannot read, edit or delete anything. It is encrypted
+  at rest with an Android Keystore key, and wiped on sign-out.
+- The activity widget shows only the four built-in activities, so custom (possibly personal)
+  activity names never appear on the home screen.
+
+### How the widgets work
+
+The widgets do not need the React Native app to be running. A Save is written to a local queue
+straight away and uploaded by WorkManager when there is a network connection (retries with
+backoff; a client-generated id makes retries idempotent). Opening the app also flushes the queue
+and shows the newest check-in on the widget, including ones made on the web.
 
 ## Run
 
-Install dependencies with `npm ci`. Use `npm run web` for the desktop web app.
-For Android, use a development build rather than Expo Go:
-
-```sh
-npx expo run:android
-```
-
-Open the app once to register the widget layout, then on a device or emulator
-long-press the home screen and add **Moxie widget demo**.
-Tap its button with the app closed and check that the demo counter changes. Open
-Moxie and use **Reset widget demo** to check that an app action updates the
-widget snapshot. Resize the widget using the launcher where supported.
-
-`expo-widgets` uses a separate widget runtime and Android snapshots. Widget
-layouts must use the supported `@expo/ui/jetpack-compose` components, cannot
-use React hooks or perform asynchronous requests, and must not contain secrets
-or personal data. Android widget configuration and timelines are not provided
-by the library. See the [Expo widgets documentation](https://docs.expo.dev/versions/latest/sdk/widgets/).
-The optional embedded initial layout is not configured: generating it with the
-current Expo package failed with `ReferenceError: __d is not defined`. Until that
-is resolved, the app must be opened before adding the widget.
-
-## Backend (Phase 2)
-
-`backend/` is a FastAPI service backed by PostgreSQL (SQLAlchemy 2, Alembic).
-Configuration comes from `.env` (see `.env.example`; `.env` is git-ignored and
-holds live credentials).
+### Backend
 
 ```sh
 cd backend
@@ -42,39 +51,41 @@ uvicorn app.main:app --port 8000         # run the API
 python -m pytest                         # tests (in-memory SQLite, no real DB)
 ```
 
-Authentication: `POST /auth/register`, `/auth/login`, `/auth/refresh`,
-`/auth/logout`, `GET /auth/me`. Passwords use Argon2id. Access tokens are
-15-minute JWTs; refresh tokens are opaque, stored hashed, rotated on every use,
-and reuse of a rotated token revokes all of that user's sessions.
+Configuration comes from `.env` (see `.env.example`; `.env` is git-ignored).
 
-The Expo app (web and Android) shares one API client in `src/api` and an auth
-provider in `src/auth`; the refresh token is kept in SecureStore on Android and
-`localStorage` on web. Set `EXPO_PUBLIC_API_URL` to point at the API (the
-Android emulator defaults to `http://10.0.2.2:8000`).
+### Web
 
-Not yet done: automatic access-token renewal while the app stays open, and
-widget authentication.
+```sh
+npm ci
+npm run web
+```
 
-## Phase 1 verification
+### Android
 
-Verified in a Linux codespace (JDK 21, Android SDK 36/37, x86_64 API 34 emulator):
+Use a development build (not Expo Go), JDK 21 and an Android SDK:
 
-- `npx expo export --platform web` and `--platform android` succeed.
-- `npx expo prebuild --platform android` generates the widget receiver, and
-  `./gradlew assembleDebug` builds an APK that installs and launches
-  (`com.moxie.app`). Use JDK 21; the default JDK 25 was not tried.
-- The widget appears in the launcher picker (3×2, resizable), renders, and
-  tapping **Tap** with the app in the background changes the demo counter
-  from 0 to 1. **Reset widget demo** in the app returns the widget to 0.
+```sh
+npx expo run:android
+```
 
-Known issue: the demo widget text is dark and unreadable on a dark wallpaper;
-the product widgets need explicit colours.
+Set `EXPO_PUBLIC_API_URL` to point at the API (the Android emulator defaults to
+`http://10.0.2.2:8000`). Sign in, go to **Settings → Enable widgets**, then long-press the home
+screen and add **Moxie check-in** and **Moxie activity**.
 
-## Remaining work
+## Layout
 
-The application features (fatigue, exercise, activities, habits, commitments),
-secure widget synchronisation,
-deep links, and the three required product widgets are not implemented. They
-must not be represented by the demo counter. In particular, authenticated
-background check-ins and independent widget configuration may require native
-Kotlin/Jetpack Glance integration.
+```
+app/                     Expo Router screens: sign-in, Log, History, Activities, Settings
+src/api                  Shared API client (zod-validated), token refresh
+src/auth, src/data       Auth and activity-type providers
+src/lib, src/ui          Validation, date/series helpers, chart and form components
+modules/moxie-widgets    Expo native module + Glance widgets, offline queue, sync worker
+backend/                 FastAPI app, SQLAlchemy models, Alembic migrations, pytest suite
+```
+
+## Not done yet
+
+- iOS widgets (Android only).
+- The extra items from `INSTRUCTIONS.md` beyond the core tracker: a "daily capacity" widget,
+  commitments, and analytics / ML.
+- Deployment configuration (Docker Compose, hosting).
