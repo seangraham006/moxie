@@ -9,7 +9,8 @@
       "allowBackup": false
     },
     "web": {
-      "output": "single"
+      "output": "single",
+      "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-router",
