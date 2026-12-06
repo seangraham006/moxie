@@ -13,7 +13,8 @@ class Settings(BaseSettings):
     refresh_token_days: int = 30
     cors_origins: list[str] = ["http://localhost:8081", "http://localhost:19006"]
     # OAuth client IDs whose Google ID tokens are accepted (JSON list). Empty disables Google sign-in.
-    google_client_ids: list[str] = []
+    # Client IDs are public; this is Moxie's Google "Web application" client, also used by Android.
+    google_client_ids: list[str] = ["384549552006-3lasaecih7madmlq2k0irf4h0uqq49u7.apps.googleusercontent.com"]
 
     @property
     def sqlalchemy_url(self) -> str:
