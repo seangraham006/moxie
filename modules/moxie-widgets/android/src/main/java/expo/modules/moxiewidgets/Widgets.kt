@@ -2,7 +2,6 @@ package expo.modules.moxiewidgets
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -165,11 +164,11 @@ class SaveCallback : ActionCallback {
       return
     }
     val now = System.currentTimeMillis()
-    WidgetStore.enqueue(context, WidgetStore.Pending(UUID.randomUUID().toString(), mood, fatigue, now))
+    WidgetStore.enqueue(context, WidgetStore.checkIn(UUID.randomUUID().toString(), mood, fatigue, now))
     WidgetStore.setLatest(context, WidgetStore.Latest(mood, fatigue, now))
     WidgetStore.clearSelection(context)
     if (WidgetStore.config(context) != null) {
-      WidgetStore.setStatus(context, "Saved · syncing…")
+      WidgetStore.setStatus(context, "Saved$SYNCING")
       FlushWorker.schedule(context)
     }
     CheckInWidget().updateAll(context)
@@ -180,14 +179,55 @@ class CheckInWidgetReceiver : GlanceAppWidgetReceiver() {
   override val glanceAppWidget: GlanceAppWidget = CheckInWidget()
 }
 
-private data class Shortcut(val label: String, val activity: String, val color: Color)
+/**
+ * The activities the widget can log: the four built-in types, whose ids are fixed by the backend
+ * migration (see backend/app/measurements.py). Custom activities are only logged in the app so
+ * that their names, which may be personal, never appear on the home screen.
+ */
+private data class WidgetActivity(
+  val typeId: String,
+  val label: String,
+  val kind: Kind,
+  val units: List<String>,
+  val start: Double,
+  val step: Double,
+  val max: Double,
+  val color: Color,
+) {
+  enum class Kind { DISTANCE, INTENSITY, DURATION }
+}
 
-private val SHORTCUTS = listOf(
-  Shortcut("Running", "Running", Color(0xFF2563EB)),
-  Shortcut("Weights", "Weights", Color(0xFF9333EA)),
-  Shortcut("Reading", "Reading", Color(0xFFCA8A04)),
-  Shortcut("Gaming", "Gaming", Color(0xFFDB2777)),
+private val ACTIVITIES = listOf(
+  WidgetActivity("150aa2a6-aae5-587d-aafc-7f01504d68b9", "Running", WidgetActivity.Kind.DISTANCE, listOf("km", "mi"), 5.0, 0.5, 100.0, Color(0xFF2563EB)),
+  WidgetActivity("283aef01-ffe3-52f7-bfef-23dd41efde3b", "Weights", WidgetActivity.Kind.INTENSITY, listOf("scale"), 3.0, 1.0, 5.0, Color(0xFF9333EA)),
+  WidgetActivity("7eb5d8b3-67b0-5fd4-a51d-91e9a7e968d9", "Reading", WidgetActivity.Kind.DURATION, listOf("min"), 30.0, 15.0, 600.0, Color(0xFFCA8A04)),
+  WidgetActivity("a88b2c81-727b-5a72-ab5c-bf8109906a42", "Gaming", WidgetActivity.Kind.DURATION, listOf("min"), 60.0, 15.0, 600.0, Color(0xFFDB2777)),
 )
+
+private fun formatValue(activity: WidgetActivity, value: Double, unit: String): String = when (activity.kind) {
+  WidgetActivity.Kind.INTENSITY -> "${value.toInt()}/5"
+  WidgetActivity.Kind.DURATION -> {
+    val minutes = value.toInt()
+    when {
+      minutes < 60 -> "$minutes min"
+      minutes % 60 == 0 -> "${minutes / 60} h"
+      else -> "${minutes / 60} h ${minutes % 60} min"
+    }
+  }
+  WidgetActivity.Kind.DISTANCE ->
+    (if (value % 1.0 == 0.0) value.toInt().toString() else String.format(Locale.US, "%.1f", value)) + " $unit"
+}
+
+/** Resolves the stored draft against the activity list, filling in defaults. */
+private fun currentDraft(context: Context): Triple<WidgetActivity, Double, String> {
+  val draft = WidgetStore.activityDraft(context)
+  val activity = ACTIVITIES.getOrElse(draft.index) { ACTIVITIES[0] }
+  val unit = draft.unit?.takeIf { it in activity.units } ?: activity.units[0]
+  return Triple(activity, draft.value ?: activity.start, unit)
+}
+
+private val OP = ActionParameters.Key<String>("op")
+private val ARG = ActionParameters.Key<Int>("arg")
 
 class ActivityWidget : GlanceAppWidget() {
   override val sizeMode = SizeMode.Exact
@@ -199,24 +239,140 @@ class ActivityWidget : GlanceAppWidget() {
 
 @Composable
 private fun ActivityContent(context: Context) {
+  val configured = WidgetStore.config(context) != null
+  val status = WidgetStore.activityStatus(context)
+
   Column(modifier = GlanceModifier.fillMaxSize().background(ColorProvider(CARD)).cornerRadius(20.dp).padding(8.dp)) {
-    Text("Log activity", modifier = GlanceModifier.padding(bottom = 4.dp, start = 2.dp), style = TextStyle(color = ColorProvider(TEXT), fontWeight = FontWeight.Bold, fontSize = 13.sp))
-    for (row in SHORTCUTS.chunked(2)) {
-      Row(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
-        for (shortcut in row) {
-          val intent = Intent(Intent.ACTION_VIEW, Uri.parse("moxie:///?activity=${shortcut.activity}")).setPackage(context.packageName)
+    if (!configured) {
+      Column(
+        modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity(appIntent(context))),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.CenterHorizontally,
+      ) {
+        Text("Moxie activity", style = TextStyle(color = ColorProvider(TEXT), fontWeight = FontWeight.Bold, fontSize = 14.sp))
+        Text(
+          status ?: "Open Moxie > Settings and enable widgets",
+          style = TextStyle(color = ColorProvider(MUTED), fontSize = 12.sp),
+        )
+      }
+      return@Column
+    }
+
+    val (activity, value, unit) = currentDraft(context)
+
+    // Activity picker: the widget equivalent of a dropdown, since launchers do not allow spinners.
+    Row(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
+      ACTIVITIES.forEachIndexed { index, item ->
+        val on = item == activity
+        Box(modifier = GlanceModifier.defaultWeight().fillMaxHeight().padding(2.dp)) {
+          Box(
+            modifier = GlanceModifier.fillMaxSize().background(ColorProvider(if (on) item.color else CELL)).cornerRadius(10.dp)
+              .clickable(actionRunCallback<ActivityCallback>(actionParametersOf(OP to "pick", ARG to index))),
+            contentAlignment = Alignment.Center,
+          ) {
+            Text(item.label, style = TextStyle(color = ColorProvider(if (on) Color.White else TEXT), fontWeight = FontWeight.Bold, fontSize = 12.sp), maxLines = 1)
+          }
+        }
+      }
+    }
+
+    // Value entry: 1–5 for intensity, otherwise a stepper (plus a km/mi switch for distance).
+    Row(modifier = GlanceModifier.fillMaxWidth().defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
+      if (activity.kind == WidgetActivity.Kind.INTENSITY) {
+        for (n in 1..5) {
+          val on = value.toInt() == n
           Box(modifier = GlanceModifier.defaultWeight().fillMaxHeight().padding(2.dp)) {
             Box(
-              modifier = GlanceModifier.fillMaxSize().background(ColorProvider(shortcut.color)).cornerRadius(12.dp)
-                .clickable(actionStartActivity(intent)),
+              modifier = GlanceModifier.fillMaxSize().background(ColorProvider(if (on) activity.color else CELL)).cornerRadius(8.dp)
+                .clickable(actionRunCallback<ActivityCallback>(actionParametersOf(OP to "set", ARG to n))),
               contentAlignment = Alignment.Center,
             ) {
-              Text(shortcut.label, style = TextStyle(color = ColorProvider(Color.White), fontWeight = FontWeight.Bold, fontSize = 13.sp), maxLines = 1)
+              Text("$n", style = TextStyle(color = ColorProvider(if (on) Color.White else TEXT), fontWeight = FontWeight.Bold, fontSize = 15.sp))
+            }
+          }
+        }
+      } else {
+        StepButton("−", -1)
+        Box(modifier = GlanceModifier.defaultWeight().fillMaxHeight(), contentAlignment = Alignment.Center) {
+          Text(formatValue(activity, value, unit), style = TextStyle(color = ColorProvider(TEXT), fontWeight = FontWeight.Bold, fontSize = 16.sp), maxLines = 1)
+        }
+        StepButton("+", 1)
+        if (activity.units.size > 1) {
+          Box(modifier = GlanceModifier.width(52.dp).fillMaxHeight().padding(2.dp)) {
+            Box(
+              modifier = GlanceModifier.fillMaxSize().background(ColorProvider(CELL)).cornerRadius(8.dp)
+                .clickable(actionRunCallback<ActivityCallback>(actionParametersOf(OP to "unit", ARG to 0))),
+              contentAlignment = Alignment.Center,
+            ) {
+              Text(activity.units.joinToString("/"), style = TextStyle(color = ColorProvider(TEXT), fontWeight = FontWeight.Medium, fontSize = 12.sp), maxLines = 1)
             }
           }
         }
       }
     }
+
+    Row(modifier = GlanceModifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+      Text(
+        status ?: "Pick an activity, set the amount, Save",
+        modifier = GlanceModifier.defaultWeight().clickable(actionStartActivity(appIntent(context))),
+        style = TextStyle(color = ColorProvider(if (status?.startsWith("Saved") == true) PRIMARY else MUTED), fontSize = 11.sp, fontWeight = FontWeight.Medium),
+        maxLines = 2,
+      )
+      Box(
+        modifier = GlanceModifier.height(34.dp).width(72.dp).background(ColorProvider(PRIMARY)).cornerRadius(10.dp)
+          .clickable(actionRunCallback<ActivityCallback>(actionParametersOf(OP to "save", ARG to 0))),
+        contentAlignment = Alignment.Center,
+      ) {
+        Text("Save", style = TextStyle(color = ColorProvider(Color.White), fontWeight = FontWeight.Bold, fontSize = 14.sp))
+      }
+    }
+  }
+}
+
+@Composable
+private fun StepButton(label: String, direction: Int) {
+  Box(modifier = GlanceModifier.width(44.dp).fillMaxHeight().padding(2.dp)) {
+    Box(
+      modifier = GlanceModifier.fillMaxSize().background(ColorProvider(CELL)).cornerRadius(8.dp)
+        .clickable(actionRunCallback<ActivityCallback>(actionParametersOf(OP to "step", ARG to direction))),
+      contentAlignment = Alignment.Center,
+    ) {
+      Text(label, style = TextStyle(color = ColorProvider(TEXT), fontWeight = FontWeight.Bold, fontSize = 18.sp))
+    }
+  }
+}
+
+class ActivityCallback : ActionCallback {
+  override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+    val op = parameters[OP] ?: return
+    val arg = parameters[ARG] ?: 0
+    val draft = WidgetStore.activityDraft(context)
+    val (activity, value, unit) = currentDraft(context)
+    when (op) {
+      "pick" -> {
+        if (arg !in ACTIVITIES.indices) return
+        // Switching activity starts from that activity's usual amount.
+        if (arg != draft.index) WidgetStore.setActivityDraft(context, WidgetStore.ActivityDraft(arg, null, null))
+        WidgetStore.setActivityStatus(context, null)
+      }
+      "set" -> if (arg in 1..5) WidgetStore.setActivityDraft(context, draft.copy(value = arg.toDouble()))
+      "step" -> {
+        val next = (value + arg * activity.step).coerceIn(activity.step, activity.max)
+        WidgetStore.setActivityDraft(context, draft.copy(value = next, unit = unit))
+      }
+      "unit" -> {
+        val next = activity.units[(activity.units.indexOf(unit) + 1) % activity.units.size]
+        WidgetStore.setActivityDraft(context, draft.copy(value = value, unit = next))
+      }
+      "save" -> {
+        val now = System.currentTimeMillis()
+        WidgetStore.enqueue(context, WidgetStore.activityLog(UUID.randomUUID().toString(), activity.typeId, value, unit, now))
+        val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(now))
+        WidgetStore.setActivityStatus(context, "Saved ${activity.label} ${formatValue(activity, value, unit)} at $time$SYNCING")
+        FlushWorker.schedule(context)
+      }
+    }
+    ActivityWidget().updateAll(context)
   }
 }
 

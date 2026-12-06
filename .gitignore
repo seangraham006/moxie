@@ -43,3 +43,6 @@ example
 /android
 
 .env
+# Gradle output of the local native module
+modules/**/android/build/
+modules/**/android/.gradle/

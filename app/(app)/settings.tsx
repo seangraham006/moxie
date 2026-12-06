@@ -27,12 +27,12 @@ function WidgetsCard() {
   return (
     <Card title="Home-screen widgets">
       <Text style={{ fontSize: 15, color: colors.muted, lineHeight: 22 }}>
-        Add the “Moxie check-in” and “Moxie activity shortcuts” widgets from your launcher’s widget
-        picker. Enabling them gives the check-in widget its own key, which can only record
-        check-ins and can be switched off here at any time.
+        Add the “Moxie check-in” and “Moxie activity” widgets from your launcher’s widget picker.
+        Enabling them gives the widgets their own key, which can only add new check-ins and
+        activity entries (never read your data) and can be switched off here at any time.
       </Text>
       <Text style={{ fontSize: 15, fontWeight: '600', color: enabled ? colors.primary : colors.muted }}>
-        {enabled ? 'Check-in widget is enabled' : 'Check-in widget is off'}
+        {enabled ? 'Widgets are enabled' : 'Widgets are off'}
       </Text>
       <ErrorText message={error} />
       <Button

@@ -153,7 +153,7 @@ def test_list_filters_by_activity_and_time(client, alice):
     assert len(client.get("/activity-logs", params={"activity_type_id": str(RUNNING)}, headers=alice).json()) == 2
 
 
-def test_widget_token_can_only_create_check_ins(client, alice, bob):
+def test_widget_token_can_only_create_entries(client, alice, bob):
     created = client.post("/widget-tokens", headers=alice).json()
     widget = {"Authorization": f"Bearer {created['token']}"}
 
@@ -162,10 +162,25 @@ def test_widget_token_can_only_create_check_ins(client, alice, bob):
     assert len(client.get("/check-ins", headers=alice).json()) == 1
     assert client.get("/check-ins", headers=bob).json() == []
 
-    # Everything else is refused.
+    logged = client.post(
+        "/activity-logs", json={"activity_type_id": str(RUNNING), "value": 3, "unit": "mi"}, headers=widget
+    )
+    assert logged.status_code == 201
+    assert logged.json()["normalised_value"] == pytest.approx(4.828032)
+    assert len(client.get("/activity-logs", headers=alice).json()) == 1
+    assert client.get("/activity-logs", headers=bob).json() == []
+    # Validation is the same as in the app.
+    bad = {"activity_type_id": str(RUNNING), "value": -1}
+    assert client.post("/activity-logs", json=bad, headers=widget).status_code == 422
+
+    # Reading, changing and deleting data, and everything else, is refused.
+    log_id = logged.json()["id"]
     assert client.get("/check-ins", headers=widget).status_code == 401
+    assert client.get("/activity-logs", headers=widget).status_code == 401
+    assert client.patch(f"/activity-logs/{log_id}", json={"value": 9}, headers=widget).status_code == 401
+    assert client.delete(f"/activity-logs/{log_id}", headers=widget).status_code == 401
+    assert client.post("/activity-types", json={"name": "X", "measure": "count"}, headers=widget).status_code == 401
     assert client.get("/auth/me", headers=widget).status_code == 401
-    assert client.post("/activity-logs", json={"activity_type_id": str(RUNNING), "value": 5}, headers=widget).status_code == 401
     assert client.post("/widget-tokens", headers=widget).status_code == 401
 
     assert client.get("/widget-tokens", headers=alice).json()[0]["last_used_at"] is not None

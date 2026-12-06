@@ -2,16 +2,24 @@ import { Tabs } from 'expo-router';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { MoxieWidgets } from '../../modules/moxie-widgets';
+import { tracking } from '../../src/api/tracking';
 import { TrackingProvider } from '../../src/data/TrackingContext';
 import { colors } from '../../src/ui/common';
 
 export default function AppLayout() {
-  // Upload check-ins the widget saved while offline, on launch and whenever the app returns.
+  // On launch and whenever the app returns: upload entries the widgets saved while offline, then
+  // show the newest check-in on the widget (it may have been made on the web).
   useEffect(() => {
     if (!MoxieWidgets.available) return;
-    const flush = () => void MoxieWidgets.flush().catch(() => {});
-    flush();
-    const subscription = AppState.addEventListener('change', (s) => s === 'active' && flush());
+    const flush = async () => {
+      await MoxieWidgets.flush().catch(() => {});
+      const latest = await tracking.latestCheckIn().catch(() => null);
+      if (latest) {
+        MoxieWidgets.setLatest(latest.mood, latest.mental_fatigue, Date.parse(latest.recorded_at));
+      }
+    };
+    void flush();
+    const subscription = AppState.addEventListener('change', (s) => s === 'active' && void flush());
     return () => subscription.remove();
   }, []);
 

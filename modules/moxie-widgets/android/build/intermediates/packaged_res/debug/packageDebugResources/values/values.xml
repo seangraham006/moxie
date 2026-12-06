@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="moxie_activity_widget_description">Jump straight to logging running, weights, reading or gaming.</string>
-    <string name="moxie_activity_widget_label">Moxie activity shortcuts</string>
-    <string name="moxie_checkin_widget_description">Record your mood and mental fatigue (1–5) without opening the app.</string>
-    <string name="moxie_checkin_widget_label">Moxie check-in</string>
-</resources>

@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Query, Response, status
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 
-from app.deps import CurrentUser, DbSession
+from app.deps import CurrentUser, DbSession, UserOrWidget
 from app.measurements import MEASURES, Measure, normalise
 from app.models import ActivityLog, ActivityType
 from app.schemas_tracking import (
@@ -172,7 +172,7 @@ def _own_log(db: DbSession, user_id: uuid.UUID, log_id: uuid.UUID) -> ActivityLo
 
 @router.post("/activity-logs", response_model=ActivityLogOut, status_code=status.HTTP_201_CREATED)
 def create_log(
-    body: ActivityLogCreate, db: DbSession, user: CurrentUser, response: Response
+    body: ActivityLogCreate, db: DbSession, user: UserOrWidget, response: Response
 ) -> ActivityLog:
     if body.client_id:
         existing = db.scalar(

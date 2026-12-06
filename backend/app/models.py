@@ -100,7 +100,7 @@ class ActivityLog(Base):
 
 
 class WidgetToken(Base):
-    """Revocable credential held by the Android widgets; may only create check-ins."""
+    """Revocable credential held by the Android widgets; may only create check-ins and activity logs."""
 
     __tablename__ = "widget_tokens"
 

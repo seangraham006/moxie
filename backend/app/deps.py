@@ -37,7 +37,7 @@ def get_user_or_widget(
     db: DbSession,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ) -> User:
-    """Accepts a normal access token or a widget token (check-in creation only)."""
+    """Accepts a normal access token or a widget token (creating check-ins and activity logs only)."""
     user = None
     if credentials:
         user_id = decode_access_token(credentials.credentials)
