@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 import { ApiError } from '../../src/api/client';
+import { MoxieWidgets } from '../../modules/moxie-widgets';
 import { tracking } from '../../src/api/tracking';
 import { useTracking } from '../../src/data/TrackingContext';
 import { validateValue } from '../../src/lib/validation';
@@ -25,6 +26,7 @@ function CheckInCard() {
     setError(null);
     try {
       await tracking.addCheckIn({ mood, mental_fatigue: fatigue });
+      MoxieWidgets.setLatest(mood, fatigue, Date.now());
       setSaved(`Saved at ${clock()} · mood ${mood}, fatigue ${fatigue}`);
       setMood(null);
       setFatigue(null);

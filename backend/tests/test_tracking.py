@@ -172,3 +172,15 @@ def test_widget_token_can_only_create_check_ins(client, alice, bob):
     assert client.delete(f"/widget-tokens/{created['id']}", headers=bob).status_code == 404
     assert client.delete(f"/widget-tokens/{created['id']}", headers=alice).status_code == 204
     assert client.post("/check-ins", json={"mood": 3, "mental_fatigue": 3}, headers=widget).status_code == 401
+
+
+def test_refresh_token_reuse_also_revokes_widget_tokens(client):
+    tokens = client.post(
+        "/auth/register", json={"email": "carol@example.com", "password": "correct horse battery"}
+    ).json()
+    headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+    widget = {"Authorization": f"Bearer {client.post('/widget-tokens', headers=headers).json()['token']}"}
+    body = {"refresh_token": tokens["refresh_token"]}
+    assert client.post("/auth/refresh", json=body).status_code == 200
+    assert client.post("/auth/refresh", json=body).status_code == 401  # replay
+    assert client.post("/check-ins", json={"mood": 3, "mental_fatigue": 3}, headers=widget).status_code == 401

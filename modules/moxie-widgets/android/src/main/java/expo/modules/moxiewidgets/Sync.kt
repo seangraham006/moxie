@@ -1,0 +1,115 @@
+package expo.modules.moxiewidgets
+
+import android.content.Context
+import androidx.work.BackoffPolicy
+import androidx.work.CoroutineWorker
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import java.net.HttpURLConnection
+import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import java.util.concurrent.TimeUnit
+import org.json.JSONObject
+
+internal sealed interface PostResult {
+  data object Ok : PostResult
+  data object Retry : PostResult
+  data class Reject(val unauthorized: Boolean) : PostResult
+}
+
+/** Talks to the same authenticated FastAPI endpoint as the app, using the scoped widget token. */
+internal object ApiClient {
+  private fun isoUtc(millis: Long): String =
+    SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
+      .apply { timeZone = TimeZone.getTimeZone("UTC") }
+      .format(Date(millis))
+
+  fun postCheckIn(config: WidgetStore.Config, item: WidgetStore.Pending, includeTime: Boolean = true): PostResult {
+    val body = JSONObject()
+      .put("mood", item.mood)
+      .put("mental_fatigue", item.fatigue)
+      .put("client_id", item.clientId)
+    if (includeTime) body.put("recorded_at", isoUtc(item.atMillis))
+
+    val connection = try {
+      (URL(config.apiUrl.trimEnd('/') + "/check-ins").openConnection() as HttpURLConnection).apply {
+        requestMethod = "POST"
+        connectTimeout = 10_000
+        readTimeout = 10_000
+        doOutput = true
+        setRequestProperty("Content-Type", "application/json")
+        setRequestProperty("Authorization", "Bearer ${config.token}")
+      }
+    } catch (e: Exception) {
+      return PostResult.Retry
+    }
+    return try {
+      connection.outputStream.use { it.write(body.toString().toByteArray()) }
+      when (val code = connection.responseCode) {
+        200, 201 -> PostResult.Ok
+        401 -> PostResult.Reject(unauthorized = true)
+        // The device clock can run ahead of the server; retry once with the server's own time.
+        422 -> if (includeTime) postCheckIn(config, item, includeTime = false) else PostResult.Reject(false)
+        408, 429 -> PostResult.Retry
+        in 500..599 -> PostResult.Retry
+        else -> PostResult.Reject(false)
+      }
+    } catch (e: Exception) {
+      PostResult.Retry
+    } finally {
+      connection.disconnect()
+    }
+  }
+}
+
+internal object Syncer {
+  /** Uploads queued check-ins in order. Returns how many are still waiting. */
+  @Synchronized
+  fun flush(context: Context): Int {
+    for (item in WidgetStore.pending(context)) {
+      val config = WidgetStore.config(context) ?: break
+      when (val result = ApiClient.postCheckIn(config, item)) {
+        PostResult.Ok -> WidgetStore.remove(context, item.clientId)
+        PostResult.Retry -> break
+        is PostResult.Reject -> {
+          if (result.unauthorized) {
+            WidgetStore.clearCredential(context)
+            WidgetStore.setStatus(context, "Widget disconnected. Re-enable it in Moxie settings.")
+            break
+          }
+          WidgetStore.remove(context, item.clientId) // will never be accepted; don't block the queue
+        }
+      }
+    }
+    return WidgetStore.pending(context).size
+  }
+}
+
+internal class FlushWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+  override suspend fun doWork(): Result {
+    val remaining = Syncer.flush(applicationContext)
+    if (remaining == 0 && WidgetStore.status(applicationContext)?.startsWith("Saved") == true) {
+      WidgetStore.setStatus(applicationContext, "Saved ✓ synced")
+    }
+    refreshAllWidgets(applicationContext)
+    return if (remaining > 0 && WidgetStore.config(applicationContext) != null) Result.retry() else Result.success()
+  }
+
+  companion object {
+    fun schedule(context: Context) {
+      val request = OneTimeWorkRequestBuilder<FlushWorker>()
+        .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+        .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+        .build()
+      WorkManager.getInstance(context.applicationContext)
+        .enqueueUniqueWork("moxie-check-in-sync", ExistingWorkPolicy.KEEP, request)
+    }
+  }
+}

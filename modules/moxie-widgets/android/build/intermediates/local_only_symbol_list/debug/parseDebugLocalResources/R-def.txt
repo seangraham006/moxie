@@ -1,0 +1,8 @@
+R_DEF: Internal format may change without notice
+local
+string moxie_activity_widget_description
+string moxie_activity_widget_label
+string moxie_checkin_widget_description
+string moxie_checkin_widget_label
+xml moxie_activity_widget_info
+xml moxie_checkin_widget_info

@@ -1,8 +1,20 @@
 import { Tabs } from 'expo-router';
+import { useEffect } from 'react';
+import { AppState } from 'react-native';
+import { MoxieWidgets } from '../../modules/moxie-widgets';
 import { TrackingProvider } from '../../src/data/TrackingContext';
 import { colors } from '../../src/ui/common';
 
 export default function AppLayout() {
+  // Upload check-ins the widget saved while offline, on launch and whenever the app returns.
+  useEffect(() => {
+    if (!MoxieWidgets.available) return;
+    const flush = () => void MoxieWidgets.flush().catch(() => {});
+    flush();
+    const subscription = AppState.addEventListener('change', (s) => s === 'active' && flush());
+    return () => subscription.remove();
+  }, []);
+
   return (
     <TrackingProvider>
       <Tabs

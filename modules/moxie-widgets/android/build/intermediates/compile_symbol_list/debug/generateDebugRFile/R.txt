@@ -1,0 +1,6 @@
+int string moxie_activity_widget_description 0x0
+int string moxie_activity_widget_label 0x0
+int string moxie_checkin_widget_description 0x0
+int string moxie_checkin_widget_label 0x0
+int xml moxie_activity_widget_info 0x0
+int xml moxie_checkin_widget_info 0x0

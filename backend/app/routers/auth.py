@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.config import get_settings
 from app.deps import CurrentUser, DbSession
-from app.models import RefreshToken, User
+from app.models import RefreshToken, User, WidgetToken
 from app.schemas import Credentials, RefreshRequest, TokenPair, UserOut
 from app.security import (
     DUMMY_HASH,
@@ -82,13 +82,20 @@ def refresh(body: RefreshRequest, db: DbSession) -> TokenPair:
         raise _invalid_refresh()
     now = datetime.now(timezone.utc)
     if stored.revoked_at is not None:
-        # Reuse of a rotated token suggests theft: revoke all of the user's tokens.
+        # Reuse of a rotated token suggests theft: revoke all of the user's tokens,
+        # including the widget tokens held by home-screen widgets.
         for token in db.scalars(
             select(RefreshToken).where(
                 RefreshToken.user_id == stored.user_id, RefreshToken.revoked_at.is_(None)
             )
         ):
             token.revoked_at = now
+        for widget_token in db.scalars(
+            select(WidgetToken).where(
+                WidgetToken.user_id == stored.user_id, WidgetToken.revoked_at.is_(None)
+            )
+        ):
+            widget_token.revoked_at = now
         db.commit()
         raise _invalid_refresh()
     if _as_utc(stored.expires_at) <= now:

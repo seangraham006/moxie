@@ -1,0 +1,57 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="expo.modules.moxiewidgets" >
+4
+5    <uses-sdk android:minSdkVersion="24" />
+5-->INJECTED
+5-->INJECTED
+6
+7    <application>
+7-->/workspaces/moxie/modules/moxie-widgets/android/src/main/AndroidManifest.xml:2:3-25:17
+8        <receiver
+8-->/workspaces/moxie/modules/moxie-widgets/android/src/main/AndroidManifest.xml:3:5-13:16
+9            android:name="expo.modules.moxiewidgets.CheckInWidgetReceiver"
+9-->/workspaces/moxie/modules/moxie-widgets/android/src/main/AndroidManifest.xml:4:7-44
+10            android:exported="true"
+10-->/workspaces/moxie/modules/moxie-widgets/android/src/main/AndroidManifest.xml:5:7-30
+11            android:label="@string/moxie_checkin_widget_label" >
+11-->/workspaces/moxie/modules/moxie-widgets/android/src/main/AndroidManifest.xml:6:7-57
+12            <intent-filter>
+12-->/workspaces/moxie/modules/moxie-widgets/android/src/main/AndroidManifest.xml:7:7-9:23
+13                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+13-->/workspaces/moxie/modules/moxie-widgets/android/src/main/AndroidManifest.xml:8:9-76
+13-->/workspaces/moxie/modules/moxie-widgets/android/src/main/AndroidManifest.xml:8:17-73
+14            </intent-filter>
+15
+16            <meta-data
+16-->/workspaces/moxie/modules/moxie-widgets/android/src/main/AndroidManifest.xml:10:7-12:61
+17                android:name="android.appwidget.provider"
+17-->/workspaces/moxie/modules/moxie-widgets/android/src/main/AndroidManifest.xml:11:9-50
+18                android:resource="@xml/moxie_checkin_widget_info" />
+18-->/workspaces/moxie/modules/moxie-widgets/android/src/main/AndroidManifest.xml:12:9-58
+19        </receiver>
+20        <receiver
+20-->/workspaces/moxie/modules/moxie-widgets/android/src/main/AndroidManifest.xml:14:5-24:16
+21            android:name="expo.modules.moxiewidgets.ActivityWidgetReceiver"
+21-->/workspaces/moxie/modules/moxie-widgets/android/src/main/AndroidManifest.xml:15:7-45
+22            android:exported="true"
+22-->/workspaces/moxie/modules/moxie-widgets/android/src/main/AndroidManifest.xml:16:7-30
+23            android:label="@string/moxie_activity_widget_label" >
+23-->/workspaces/moxie/modules/moxie-widgets/android/src/main/AndroidManifest.xml:17:7-58
+24            <intent-filter>
+24-->/workspaces/moxie/modules/moxie-widgets/android/src/main/AndroidManifest.xml:7:7-9:23
+25                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+25-->/workspaces/moxie/modules/moxie-widgets/android/src/main/AndroidManifest.xml:8:9-76
+25-->/workspaces/moxie/modules/moxie-widgets/android/src/main/AndroidManifest.xml:8:17-73
+26            </intent-filter>
+27
+28            <meta-data
+28-->/workspaces/moxie/modules/moxie-widgets/android/src/main/AndroidManifest.xml:10:7-12:61
+29                android:name="android.appwidget.provider"
+29-->/workspaces/moxie/modules/moxie-widgets/android/src/main/AndroidManifest.xml:11:9-50
+30                android:resource="@xml/moxie_activity_widget_info" />
+30-->/workspaces/moxie/modules/moxie-widgets/android/src/main/AndroidManifest.xml:12:9-58
+31        </receiver>
+32    </application>
+33
+34</manifest>

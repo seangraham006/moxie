@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { api, ApiError, TokenPair, User, userSchema } from '../api/client';
 import { authed, setExpiredHandler, setSession } from '../api/session';
 import { clearRefreshToken, loadRefreshToken, saveRefreshToken } from './storage';
+import { MoxieWidgets } from '../../modules/moxie-widgets';
+import { disableWidgets } from '../widgets/link';
 
 type AuthState =
   | { status: 'loading' }
@@ -28,7 +30,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    setExpiredHandler(() => setState({ status: 'signedOut' }));
+    setExpiredHandler(() => {
+      // The session was rejected by the server, so the widgets must stop working too.
+      MoxieWidgets.clear();
+      setState({ status: 'signedOut' });
+    });
     return () => setExpiredHandler(null);
   }, []);
 
@@ -53,6 +59,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       register: async (email, password) => establish(await api.register(email, password)),
       signOut: async () => {
         const stored = await loadRefreshToken();
+        await disableWidgets();
         await clearRefreshToken();
         setSession(null);
         setState({ status: 'signedOut' });
