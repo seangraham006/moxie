@@ -7,6 +7,9 @@ type TrackingContextValue = {
   loaded: boolean;
   error: string | null;
   reload: () => Promise<void>;
+  /** Bumped when entries may have changed outside this screen (e.g. saved from a widget). */
+  entriesVersion: number;
+  entriesChanged: () => void;
   measureFor: (type: ActivityType) => Measure | undefined;
 };
 
@@ -17,6 +20,8 @@ export function TrackingProvider({ children }: { children: React.ReactNode }) {
   const [measures, setMeasures] = useState<Measure[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [entriesVersion, setEntriesVersion] = useState(0);
+  const entriesChanged = useCallback(() => setEntriesVersion((v) => v + 1), []);
 
   const reload = useCallback(async () => {
     try {
@@ -42,9 +47,11 @@ export function TrackingProvider({ children }: { children: React.ReactNode }) {
       loaded,
       error,
       reload,
+      entriesVersion,
+      entriesChanged,
       measureFor: (type: ActivityType) => measures.find((m) => m.key === type.measure),
     }),
-    [types, measures, loaded, error, reload],
+    [types, measures, loaded, error, reload, entriesVersion, entriesChanged],
   );
   return <TrackingContext.Provider value={value}>{children}</TrackingContext.Provider>;
 }

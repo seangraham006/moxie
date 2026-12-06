@@ -20,7 +20,7 @@ const RANGES = [
 const COMPARE = 'compare';
 
 export default function HistoryScreen() {
-  const { types, measureFor } = useTracking();
+  const { types, measureFor, entriesVersion } = useTracking();
   const [range, setRange] = useState('30');
   const [checkIns, setCheckIns] = useState<CheckIn[]>([]);
   const [logs, setLogs] = useState<ActivityLog[]>([]);
@@ -41,7 +41,9 @@ export default function HistoryScreen() {
     } finally {
       setLoading(false);
     }
-  }, [range]);
+    // entriesVersion: refetch when entries changed elsewhere, e.g. from a home-screen widget.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [range, entriesVersion]);
 
   // Tabs stay mounted, so refetch whenever History regains focus or the range changes.
   useFocusEffect(

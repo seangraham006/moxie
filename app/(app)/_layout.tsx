@@ -3,7 +3,7 @@ import { ReactNode, useEffect } from 'react';
 import { AppState, View } from 'react-native';
 import { MoxieWidgets } from '../../modules/moxie-widgets';
 import { tracking } from '../../src/api/tracking';
-import { TrackingProvider } from '../../src/data/TrackingContext';
+import { TrackingProvider, useTracking } from '../../src/data/TrackingContext';
 import { colors } from '../../src/ui/common';
 import { TabIcon } from '../../src/ui/TabIcon';
 
@@ -20,25 +20,37 @@ function Scene({ children }: { children: ReactNode }) {
   );
 }
 
-export default function AppLayout() {
-  // On launch and whenever the app returns: upload entries the widgets saved while offline, then
-  // show the newest check-in on the widget (it may have been made on the web).
+/**
+ * On launch and whenever Moxie returns to the foreground (on the web: the tab becomes visible):
+ * uploads anything the widgets queued offline, shows the newest check-in on the widget (it may
+ * have been made on the web), then tells open screens to reload, since entries may have been
+ * added from a widget or another device in the meantime.
+ */
+function ForegroundSync() {
+  const { entriesChanged } = useTracking();
   useEffect(() => {
-    if (!MoxieWidgets.available) return;
-    const flush = async () => {
-      await MoxieWidgets.flush().catch(() => {});
-      const latest = await tracking.latestCheckIn().catch(() => null);
-      if (latest) {
-        MoxieWidgets.setLatest(latest.mood, latest.mental_fatigue, Date.parse(latest.recorded_at));
+    const sync = async (returning: boolean) => {
+      if (MoxieWidgets.available) {
+        await MoxieWidgets.flush().catch(() => {});
+        const latest = await tracking.latestCheckIn().catch(() => null);
+        if (latest) {
+          MoxieWidgets.setLatest(latest.mood, latest.mental_fatigue, Date.parse(latest.recorded_at));
+        }
       }
+      // Screens load their own data on first open, so only a return needs a reload.
+      if (returning) entriesChanged();
     };
-    void flush();
-    const subscription = AppState.addEventListener('change', (s) => s === 'active' && void flush());
+    void sync(false);
+    const subscription = AppState.addEventListener('change', (s) => s === 'active' && void sync(true));
     return () => subscription.remove();
-  }, []);
+  }, [entriesChanged]);
+  return null;
+}
 
+export default function AppLayout() {
   return (
     <TrackingProvider>
+      <ForegroundSync />
       <Tabs
         screenLayout={({ children }) => <Scene>{children}</Scene>}
         screenOptions={({ route }) => ({
