@@ -13,6 +13,10 @@ class Credentials(BaseModel):
         return value.lower()
 
 
+class GoogleSignIn(BaseModel):
+    id_token: str = Field(min_length=1, max_length=4096)
+
+
 class RefreshRequest(BaseModel):
     refresh_token: str = Field(min_length=1, max_length=256)
 

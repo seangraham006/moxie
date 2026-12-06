@@ -1,0 +1,88 @@
+import {
+  GoogleSignin,
+  isErrorWithCode,
+  isSuccessResponse,
+  statusCodes,
+} from '@react-native-google-signin/google-signin';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { colors } from '../ui/common';
+import { GOOGLE_WEB_CLIENT_ID } from './googleConfig';
+
+let configured = false;
+function configure() {
+  if (configured) return;
+  // The web client ID makes Google issue an ID token our backend accepts.
+  GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID });
+  configured = true;
+}
+
+export const googleAvailable = Boolean(GOOGLE_WEB_CLIENT_ID);
+
+/** Forgets the chosen Google account so the picker appears next time. */
+export async function googleSignOut() {
+  if (!googleAvailable) return;
+  configure();
+  await GoogleSignin.signOut().catch(() => {});
+}
+
+function GoogleLogo() {
+  return (
+    <Svg width={18} height={18} viewBox="0 0 48 48">
+      <Path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <Path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <Path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <Path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </Svg>
+  );
+}
+
+/** Opens the Android Google account picker and hands the resulting ID token to onToken. */
+export function GoogleButton({ onToken, onError }: { onToken: (idToken: string) => Promise<void>; onError: (message: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  if (!googleAvailable) return null;
+
+  async function press() {
+    configure();
+    setBusy(true);
+    try {
+      await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+      const response = await GoogleSignin.signIn();
+      if (!isSuccessResponse(response)) return; // cancelled
+      if (!response.data.idToken) return onError('Google did not return a sign-in token');
+      await onToken(response.data.idToken);
+    } catch (error) {
+      if (isErrorWithCode(error) && (error.code === statusCodes.SIGN_IN_CANCELLED || error.code === statusCodes.IN_PROGRESS)) return;
+      onError(error instanceof Error ? error.message : 'Google sign-in failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Pressable accessibilityRole="button" disabled={busy} onPress={press} style={({ pressed }) => [styles.button, pressed && { opacity: 0.8 }]}>
+      {busy ? (
+        <ActivityIndicator color={colors.text} />
+      ) : (
+        <View style={styles.row}>
+          <GoogleLogo />
+          <Text style={styles.text}>Continue with Google</Text>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: {
+    borderRadius: 999,
+    paddingVertical: 13,
+    alignItems: 'center',
+    backgroundColor: '#131314',
+    borderWidth: 1,
+    borderColor: '#8e918f',
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  text: { color: '#e3e3e3', fontSize: 16, fontWeight: '600' },
+});

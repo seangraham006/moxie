@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     access_token_minutes: int = 15
     refresh_token_days: int = 30
     cors_origins: list[str] = ["http://localhost:8081", "http://localhost:19006"]
+    # OAuth client IDs whose Google ID tokens are accepted (JSON list). Empty disables Google sign-in.
+    google_client_ids: list[str] = []
 
     @property
     def sqlalchemy_url(self) -> str:

@@ -14,6 +14,7 @@ import {
 import { ApiError } from '../src/api/client';
 import Svg, { Circle, Ellipse } from 'react-native-svg';
 import { useAuth } from '../src/auth/AuthContext';
+import { GoogleButton, googleAvailable } from '../src/auth/GoogleButton';
 import { colors, glow, nativeDriver, Reveal } from '../src/ui/common';
 
 /** A little planet with a moon that keeps orbiting. */
@@ -43,7 +44,7 @@ function Logo() {
 }
 
 export default function SignInScreen() {
-  const { signIn, register } = useAuth();
+  const { signIn, register, signInWithGoogle } = useAuth();
   const [mode, setMode] = useState<'signIn' | 'register'>('signIn');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -106,6 +107,26 @@ export default function SignInScreen() {
             <Text style={styles.buttonText}>{isRegister ? 'Create account' : 'Sign in'}</Text>
           )}
         </Pressable>
+        {googleAvailable && (
+          <>
+            <View style={styles.divider}>
+              <View style={styles.rule} />
+              <Text style={styles.or}>or</Text>
+              <View style={styles.rule} />
+            </View>
+            <GoogleButton
+              onToken={async (idToken) => {
+                setError(null);
+                try {
+                  await signInWithGoogle(idToken);
+                } catch (e) {
+                  setError(e instanceof ApiError ? e.message : 'Google sign-in failed');
+                }
+              }}
+              onError={setError}
+            />
+          </>
+        )}
         <Pressable
           onPress={() => {
             setMode(isRegister ? 'signIn' : 'register');
@@ -157,4 +178,7 @@ const styles = StyleSheet.create({
   buttonPressed: { opacity: 0.75, transform: [{ scale: 0.98 }] },
   buttonText: { color: colors.ink, fontSize: 16, fontWeight: '800' },
   link: { color: colors.primary, fontSize: 15, textAlign: 'center', fontWeight: '600' },
+  divider: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  rule: { flex: 1, height: 1, backgroundColor: colors.border },
+  or: { color: colors.muted, fontSize: 13, fontWeight: '600' },
 });

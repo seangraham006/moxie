@@ -69,6 +69,8 @@ export const api = {
     request('/auth/register', tokenPairSchema, { body: { email, password } }),
   login: (email: string, password: string) =>
     request('/auth/login', tokenPairSchema, { body: { email, password } }),
+  google: (idToken: string) =>
+    request('/auth/google', tokenPairSchema, { body: { id_token: idToken } }),
   refresh: (refreshToken: string) =>
     request('/auth/refresh', tokenPairSchema, { body: { refresh_token: refreshToken } }),
   logout: (refreshToken: string) =>

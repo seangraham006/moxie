@@ -7,7 +7,8 @@ from sqlalchemy.exc import IntegrityError
 from app.config import get_settings
 from app.deps import CurrentUser, DbSession
 from app.models import RefreshToken, User, WidgetToken
-from app.schemas import Credentials, RefreshRequest, TokenPair, UserOut
+from app.google import GoogleTokenError, verify_google_id_token
+from app.schemas import Credentials, GoogleSignIn, RefreshRequest, TokenPair, UserOut
 from app.security import (
     DUMMY_HASH,
     create_access_token,
@@ -61,9 +62,41 @@ def register(body: Credentials, db: DbSession) -> TokenPair:
 @router.post("/login", response_model=TokenPair)
 def login(body: Credentials, db: DbSession) -> TokenPair:
     user = db.scalar(select(User).where(User.email == body.email))
-    valid = verify_password(user.password_hash if user else DUMMY_HASH, body.password)
-    if user is None or not valid:
+    # Google-only accounts have no password; still hash so timing doesn't reveal them.
+    stored_hash = user.password_hash if user and user.password_hash else DUMMY_HASH
+    valid = verify_password(stored_hash, body.password)
+    if user is None or user.password_hash is None or not valid:
         raise _invalid_credentials()
+    return _issue_tokens(db, user)
+
+
+@router.post("/google", response_model=TokenPair)
+def google_sign_in(body: GoogleSignIn, db: DbSession) -> TokenPair:
+    """Signs in with a Google ID token, creating the account or linking it by verified email."""
+    try:
+        claims = verify_google_id_token(body.id_token)
+    except GoogleTokenError as error:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(error)) from None
+    sub, email = str(claims["sub"]), str(claims["email"]).lower()
+
+    user = db.scalar(select(User).where(User.google_sub == sub))
+    if user is None:
+        user = db.scalar(select(User).where(User.email == email))
+        if user is not None and user.google_sub not in (None, sub):
+            raise HTTPException(
+                status.HTTP_409_CONFLICT, "This email is linked to a different Google account"
+            )
+        if user is None:
+            user = User(email=email, password_hash=None, google_sub=sub)
+            db.add(user)
+        else:
+            # Google has verified this address, so it is safe to link to the existing account.
+            user.google_sub = sub
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            raise HTTPException(status.HTTP_409_CONFLICT, "Could not link this Google account") from None
     return _issue_tokens(db, user)
 
 

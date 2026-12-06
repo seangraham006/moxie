@@ -4,6 +4,7 @@ import { authed, setExpiredHandler, setSession } from '../api/session';
 import { clearRefreshToken, loadRefreshToken, saveRefreshToken } from './storage';
 import { MoxieWidgets } from '../../modules/moxie-widgets';
 import { disableWidgets } from '../widgets/link';
+import { googleSignOut } from './GoogleButton';
 
 type AuthState =
   | { status: 'loading' }
@@ -14,6 +15,7 @@ type AuthContextValue = {
   state: AuthState;
   signIn: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string) => Promise<void>;
+  signInWithGoogle: (idToken: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -57,9 +59,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       state,
       signIn: async (email, password) => establish(await api.login(email, password)),
       register: async (email, password) => establish(await api.register(email, password)),
+      signInWithGoogle: async (idToken) => establish(await api.google(idToken)),
       signOut: async () => {
         const stored = await loadRefreshToken();
         await disableWidgets();
+        await googleSignOut();
         await clearRefreshToken();
         setSession(null);
         setState({ status: 'signedOut' });
