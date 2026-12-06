@@ -11,6 +11,8 @@ from sqlalchemy.pool import StaticPool
 
 from app.db import Base, get_db
 from app.main import app
+from app.measurements import BUILTIN_TYPES
+from app.models import ActivityType
 
 
 @pytest.fixture
@@ -20,6 +22,11 @@ def client():
     )
     Base.metadata.create_all(engine)
     factory = sessionmaker(bind=engine, expire_on_commit=False)
+    with factory() as session:
+        session.add_all(
+            ActivityType(id=i, name=n, measure=m, default_unit=u) for i, n, m, u in BUILTIN_TYPES
+        )
+        session.commit()
 
     def override_db():
         with factory() as session:
