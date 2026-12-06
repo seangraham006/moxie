@@ -99,7 +99,7 @@ to the `main` branch:
 | `EXPO_TOKEN` | secret | Expo builds and updates |
 | `DATABASE_URL` | secret | migrations, and copied to Vercel |
 | `JWT_SECRET`, `CORS_ORIGINS` | secret, optional | copied to Vercel when set; otherwise Vercel's value stays |
-| `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | variable | which Vercel project to deploy |
+| `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | variable (or secret) | which Vercel project to deploy |
 
 To change a production setting, change it in GitHub and re-run the workflow; GitHub overwrites
 Vercel on every release.
