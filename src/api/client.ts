@@ -22,9 +22,17 @@ export class ApiError extends Error {
   }
 }
 
+/** The hosted API (Vercel). Release builds of the phone app always use it. */
+export const PRODUCTION_API_URL = 'https://moxie-nu.vercel.app/api';
+
 // 10.0.2.2 is the host machine as seen from the Android emulator.
-const defaultUrl = Platform.OS === 'android' ? 'http://10.0.2.2:8000' : 'http://localhost:8000';
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? defaultUrl).replace(/\/$/, '');
+const devUrl = Platform.OS === 'android' ? 'http://10.0.2.2:8000' : 'http://localhost:8000';
+
+// Release phone builds and over-the-air updates ignore EXPO_PUBLIC_API_URL, so a local .env
+// pointing at localhost can never end up on a phone. The web build and development use it.
+export const API_URL = (
+  Platform.OS !== 'web' && !__DEV__ ? PRODUCTION_API_URL : (process.env.EXPO_PUBLIC_API_URL ?? devUrl)
+).replace(/\/$/, '');
 
 export async function request<T>(
   path: string,
