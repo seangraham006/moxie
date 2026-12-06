@@ -72,6 +72,23 @@ Set `EXPO_PUBLIC_API_URL` to point at the API (the Android emulator defaults to
 `http://10.0.2.2:8000`). Sign in, go to **Settings → Enable widgets**, then long-press the home
 screen and add **Moxie check-in** and **Moxie activity**.
 
+## Phone app: builds and over-the-air updates
+
+The Android app is built on Expo's servers (EAS Build) and updated over the air (EAS Update).
+Release builds always talk to the hosted API at `https://moxie-nu.vercel.app/api`.
+
+Commands need an Expo token: put `EXPO_TOKEN=…` in `.env.expo` (git- and Vercel-ignored), then
+load it with `set -a && . ./.env.expo && set +a`.
+
+- **New APK** (needed after native changes, e.g. the widgets, or a new native library):
+  `npx eas-cli build --profile phone --platform android`
+  Install it from the link or QR code it gives.
+- **Update the installed app** (JavaScript/styling/screens only):
+  `npx eas-cli update --channel production --platform android --message "what changed"`
+  The phone applies it the next time Moxie opens or returns to the foreground; Settings shows
+  the running update. Updates use a fingerprint runtime version, so they are only offered to
+  builds with matching native code.
+
 ## Layout
 
 ```
