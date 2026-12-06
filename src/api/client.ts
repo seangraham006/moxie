@@ -28,11 +28,14 @@ export const PRODUCTION_API_URL = 'https://moxie-nu.vercel.app/api';
 // 10.0.2.2 is the host machine as seen from the Android emulator.
 const devUrl = Platform.OS === 'android' ? 'http://10.0.2.2:8000' : 'http://localhost:8000';
 
-// Release phone builds and over-the-air updates ignore EXPO_PUBLIC_API_URL, so a local .env
-// pointing at localhost can never end up on a phone. The web build and development use it.
-export const API_URL = (
-  Platform.OS !== 'web' && !__DEV__ ? PRODUCTION_API_URL : (process.env.EXPO_PUBLIC_API_URL ?? devUrl)
-).replace(/\/$/, '');
+// Release builds ignore EXPO_PUBLIC_API_URL, so a local .env pointing at localhost can never
+// ship: the website calls the API on its own origin (Vercel serves both), and the phone app
+// calls the hosted API. Development uses EXPO_PUBLIC_API_URL, falling back to a local backend.
+function apiUrl(): string {
+  if (!__DEV__) return Platform.OS === 'web' ? '/api' : PRODUCTION_API_URL;
+  return process.env.EXPO_PUBLIC_API_URL ?? devUrl;
+}
+export const API_URL = apiUrl().replace(/\/$/, '');
 
 export async function request<T>(
   path: string,

@@ -72,22 +72,41 @@ Set `EXPO_PUBLIC_API_URL` to point at the API (the Android emulator defaults to
 `http://10.0.2.2:8000`). Sign in, go to **Settings → Enable widgets**, then long-press the home
 screen and add **Moxie check-in** and **Moxie activity**.
 
-## Phone app: builds and over-the-air updates
+## Releasing
 
-The Android app is built on Expo's servers (EAS Build) and updated over the air (EAS Update).
-Release builds always talk to the hosted API at `https://moxie-nu.vercel.app/api`.
+Merging to `main` releases everything, through one GitHub Actions workflow
+(`.github/workflows/deploy.yml`; progress and a summary are in the repo's **Actions** tab):
 
-Commands need an Expo token: put `EXPO_TOKEN=…` in `.env.expo` (git- and Vercel-ignored), then
-load it with `set -a && . ./.env.expo && set +a`.
+1. **Test:** backend tests and an app type-check. Nothing deploys if either fails.
+2. **Migrate** the production database (`alembic upgrade head`).
+3. **Website and API:** copies runtime settings from GitHub to Vercel, deploys to
+   https://moxie-nu.vercel.app and checks `/api/health`. Vercel's own Git deploys are off
+   (`vercel.json`), so this is the only way production changes.
+4. **Phone app:** if the native code is unchanged, an over-the-air update (phones get it on next
+   open). If it changed (widgets, a native library, the icon), a new APK is built and linked in
+   the run summary to install. The "native code" fingerprint is configured in
+   `fingerprint.config.js`.
 
-- **New APK** (needed after native changes, e.g. the widgets, or a new native library):
-  `npx eas-cli build --profile phone --platform android`
-  Install it from the link or QR code it gives.
-- **Update the installed app** (JavaScript/styling/screens only):
-  `npx eas-cli update --channel production --platform android --message "what changed"`
-  The phone applies it the next time Moxie opens or returns to the foreground; Settings shows
-  the running update. Updates use a fingerprint runtime version, so they are only offered to
-  builds with matching native code.
+You can also run it by hand from **Actions → Deploy → Run workflow**, choosing whether the phone
+app gets an update, a build, or nothing.
+
+**Configuration** lives in the GitHub environment `production` (Settings → Environments), limited
+to the `main` branch:
+
+| Name | Kind | Used for |
+|---|---|---|
+| `VERCEL_TOKEN` | secret | deploying to Vercel |
+| `EXPO_TOKEN` | secret | Expo builds and updates |
+| `DATABASE_URL` | secret | migrations, and copied to Vercel |
+| `JWT_SECRET`, `CORS_ORIGINS` | secret, optional | copied to Vercel when set; otherwise Vercel's value stays |
+| `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | variable | which Vercel project to deploy |
+
+To change a production setting, change it in GitHub and re-run the workflow; GitHub overwrites
+Vercel on every release.
+
+**Database changes must be backwards compatible:** migrations run before the new API is live, so
+the old API briefly runs against the new schema. Add columns before using them; remove them in a
+later release.
 
 ## Layout
 

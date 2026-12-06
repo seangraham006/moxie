@@ -1,0 +1,199 @@
+# The one way Moxie is released. Every push to main (or a manual run from the Actions tab):
+#   1. tests the backend and type-checks the app; nothing deploys if either fails
+#   2. migrates the production database (migrations must stay compatible with the running API)
+#   3. copies runtime settings from GitHub to Vercel, deploys the website + API, checks /api/health
+#   4. ships the phone app: an over-the-air update, or a new APK when native code changed
+#
+# Secrets and variables live in the "production" environment (Settings → Environments).
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "Phone app: auto picks an update or a build from what changed"
+        type: choice
+        options: [auto, update, build, skip]
+        default: auto
+
+# One release at a time, in order; a newer push waits rather than cancelling a half-done one.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  SITE: https://moxie-nu.vercel.app
+  VERCEL_CLI: vercel@68.6.0
+  EAS_CLI: eas-cli@28.2.0
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r backend/requirements.txt
+      - name: Backend tests
+        working-directory: backend
+        run: python -m pytest -q
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Type-check the app
+        run: npx tsc --noEmit
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ env.SITE }}
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # to see which files changed since the last release
+
+      - name: Check configuration
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          missing=""
+          for name in VERCEL_TOKEN EXPO_TOKEN DATABASE_URL VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing from the production environment:$missing"
+            exit 1
+          fi
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r backend/requirements.txt
+
+      - name: Migrate the database
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          # Migrations don't sign anything, but the settings they load require a secret.
+          JWT_SECRET: ${{ secrets.JWT_SECRET || 'migrations-only-placeholder-not-used-for-signing' }}
+        run: |
+          python -m alembic upgrade head
+          echo "Database at: $(python -m alembic current 2>/dev/null | tail -1)" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      # GitHub is the source of truth for these. A setting that isn't in GitHub is left as it
+      # is on Vercel, so a missing secret can never blank out a live one.
+      - name: Copy runtime settings to Vercel
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          CORS_ORIGINS: ${{ secrets.CORS_ORIGINS }}
+        run: |
+          for name in DATABASE_URL JWT_SECRET CORS_ORIGINS; do
+            if [ -z "${!name}" ]; then
+              echo "$name: not set in GitHub, keeping Vercel's value"
+              continue
+            fi
+            printf '%s' "${!name}" | npx -y "$VERCEL_CLI" env add "$name" \
+              --environment production --sensitive --force --yes --token "$VERCEL_TOKEN" > /dev/null
+            echo "$name: copied to Vercel"
+          done
+
+      - name: Deploy the website and API
+        run: |
+          url=$(npx -y "$VERCEL_CLI" deploy --prod --yes --token "$VERCEL_TOKEN")
+          echo "Website and API: $SITE (deployment $url)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check the live API
+        run: |
+          for _ in $(seq 1 10); do
+            if curl -fsS "$SITE/api/health"; then echo; exit 0; fi
+            sleep 6
+          done
+          echo "::error::$SITE/api/health did not respond after the deploy"
+          exit 1
+
+      - name: Decide how to ship the phone app
+        id: app
+        env:
+          CHOICE: ${{ inputs.app || 'auto' }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # The runtime version is a fingerprint of the native code. An update only reaches
+          # installed apps built with the same one; anything else needs a new APK.
+          runtime=$(npx expo-updates runtimeversion:resolve --platform android | jq -r .runtimeVersion)
+          builds=$(npx -y "$EAS_CLI" build:list --platform android --channel production \
+            --status finished --runtime-version "$runtime" --limit 1 --json --non-interactive)
+          has_build=$(echo "$builds" | jq 'length > 0')
+
+          # Did this release touch anything the app is made of?
+          app_changed=true
+          if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] \
+            && git cat-file -e "$BEFORE" 2>/dev/null; then
+            if ! git diff --name-only "$BEFORE" HEAD | grep -qE \
+              '^(app/|src/|assets/|modules/|app\.json$|eas\.json$|package(-lock)?\.json$|fingerprint\.config\.js$|tsconfig\.json$)'; then
+              app_changed=false
+            fi
+          fi
+
+          action=$CHOICE
+          if [ "$CHOICE" = auto ]; then
+            if [ "$has_build" != true ]; then action=build
+            elif [ "$app_changed" = true ]; then action=update
+            else action=skip
+            fi
+          elif [ "$CHOICE" = update ] && [ "$has_build" != true ]; then
+            echo "::error::No installed build matches runtime $runtime, so an update would reach nobody. Run with app=build."
+            exit 1
+          fi
+          echo "runtime $runtime, matching build: $has_build, app files changed: $app_changed → $action"
+          echo "action=$action" >> "$GITHUB_OUTPUT"
+
+      - name: Publish an over-the-air update
+        if: steps.app.outputs.action == 'update'
+        run: |
+          npx -y "$EAS_CLI" update --channel production --platform android \
+            --message "$(git log -1 --format=%s)" --non-interactive
+          echo "Phone app: over-the-air update published; phones get it on next open." >> "$GITHUB_STEP_SUMMARY"
+
+      # Native code changed: build a new APK on Expo's servers. Not waited for, as Expo's queue
+      # can take a while; the link below shows progress and the install QR code.
+      - name: Start a new APK build
+        if: steps.app.outputs.action == 'build'
+        run: |
+          build=$(npx -y "$EAS_CLI" build --profile phone --platform android \
+            --non-interactive --no-wait --json)
+          id=$(echo "$build" | jq -r '.[0].id')
+          link="https://expo.dev/accounts/highhighhopess-team/projects/moxie/builds/$id"
+          echo "::notice::Native code changed: new APK building at $link"
+          echo "Phone app: native code changed, **install the new APK** when it's ready: $link" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Nothing to ship to phones
+        if: steps.app.outputs.action == 'skip'
+        run: echo "Phone app - no app changes in this release." >> "$GITHUB_STEP_SUMMARY"
