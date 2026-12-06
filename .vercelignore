@@ -1,0 +1,15 @@
+# Never upload local secrets or build output; Vercel holds the real settings.
+.env
+.env.*
+!.env.example
+node_modules
+dist
+android
+ios
+backend/.venv
+backend/tests
+backend/*.db
+**/__pycache__
+modules/moxie-widgets/android/build
+modules/moxie-widgets/android/.gradle
+.vercel

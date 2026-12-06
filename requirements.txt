@@ -1,0 +1,9 @@
+# Runtime dependencies for the Vercel backend function (api/index.py).
+# Development and test tools live in backend/requirements.txt.
+fastapi~=0.165.2
+sqlalchemy~=2.1.10
+psycopg[binary]~=3.3.9
+pydantic[email]~=2.14.4
+pydantic-settings~=2.16.4
+pyjwt~=2.15.1
+argon2-cffi~=25.1.0
