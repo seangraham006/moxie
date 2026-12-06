@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api, ApiError, TokenPair, User } from '../api/client';
+import { api, ApiError, TokenPair, User, userSchema } from '../api/client';
+import { authed, setExpiredHandler, setSession } from '../api/session';
 import { clearRefreshToken, loadRefreshToken, saveRefreshToken } from './storage';
 
 type AuthState =
   | { status: 'loading' }
   | { status: 'signedOut' }
-  | { status: 'signedIn'; user: User; accessToken: string };
+  | { status: 'signedIn'; user: User };
 
 type AuthContextValue = {
   state: AuthState;
@@ -21,8 +22,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const establish = useCallback(async (tokens: TokenPair) => {
     await saveRefreshToken(tokens.refresh_token);
-    const user = await api.me(tokens.access_token);
-    setState({ status: 'signedIn', user, accessToken: tokens.access_token });
+    setSession(tokens);
+    const user = await authed('/auth/me', userSchema);
+    setState({ status: 'signedIn', user });
+  }, []);
+
+  useEffect(() => {
+    setExpiredHandler(() => setState({ status: 'signedOut' }));
+    return () => setExpiredHandler(null);
   }, []);
 
   useEffect(() => {
@@ -47,6 +54,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signOut: async () => {
         const stored = await loadRefreshToken();
         await clearRefreshToken();
+        setSession(null);
         setState({ status: 'signedOut' });
         if (stored) await api.logout(stored).catch(() => {});
       },

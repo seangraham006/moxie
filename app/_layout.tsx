@@ -23,7 +23,7 @@ function Routes() {
       }}
     >
       <Stack.Protected guard={state.status === 'signedIn'}>
-        <Stack.Screen name="index" options={{ title: 'Today' }} />
+        <Stack.Screen name="(app)" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={state.status === 'signedOut'}>
         <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />

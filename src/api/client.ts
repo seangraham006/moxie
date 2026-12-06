@@ -8,6 +8,8 @@ const tokenPairSchema = z.object({
 });
 const userSchema = z.object({ id: z.string(), email: z.string() });
 
+export { userSchema };
+
 export type TokenPair = z.infer<typeof tokenPairSchema>;
 export type User = z.infer<typeof userSchema>;
 
@@ -24,7 +26,7 @@ export class ApiError extends Error {
 const defaultUrl = Platform.OS === 'android' ? 'http://10.0.2.2:8000' : 'http://localhost:8000';
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? defaultUrl).replace(/\/$/, '');
 
-async function request<T>(
+export async function request<T>(
   path: string,
   schema: z.ZodType<T> | null,
   init: { method?: string; body?: unknown; token?: string } = {},
@@ -63,5 +65,4 @@ export const api = {
     request('/auth/refresh', tokenPairSchema, { body: { refresh_token: refreshToken } }),
   logout: (refreshToken: string) =>
     request('/auth/logout', null, { body: { refresh_token: refreshToken } }),
-  me: (accessToken: string) => request('/auth/me', userSchema, { token: accessToken }),
 };

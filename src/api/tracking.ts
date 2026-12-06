@@ -1,0 +1,93 @@
+import { z } from 'zod';
+import { authed } from './session';
+
+const checkInSchema = z.object({
+  id: z.string(),
+  mood: z.number(),
+  mental_fatigue: z.number(),
+  recorded_at: z.string(),
+});
+const activityTypeSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  measure: z.string(),
+  default_unit: z.string(),
+  builtin: z.boolean(),
+});
+const activityLogSchema = z.object({
+  id: z.string(),
+  activity_type_id: z.string(),
+  value: z.number(),
+  unit: z.string(),
+  normalised_value: z.number(),
+  recorded_at: z.string(),
+});
+const measureSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  canonical_unit: z.string(),
+  units: z.array(z.string()),
+  min_value: z.number(),
+  max_value: z.number(),
+  integer: z.boolean(),
+});
+const widgetTokenSchema = z.object({ id: z.string(), token: z.string() });
+const widgetTokenInfoSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  created_at: z.string(),
+  last_used_at: z.string().nullable(),
+});
+
+export type CheckIn = z.infer<typeof checkInSchema>;
+export type ActivityType = z.infer<typeof activityTypeSchema>;
+export type ActivityLog = z.infer<typeof activityLogSchema>;
+export type Measure = z.infer<typeof measureSchema>;
+export type WidgetTokenInfo = z.infer<typeof widgetTokenInfoSchema>;
+
+function query(params: Record<string, string | number | undefined>) {
+  const entries = Object.entries(params).filter(([, v]) => v !== undefined);
+  return entries.length
+    ? '?' + entries.map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join('&')
+    : '';
+}
+
+export const tracking = {
+  measures: () => authed('/measures', z.array(measureSchema)),
+
+  checkIns: (since?: string) =>
+    authed(`/check-ins${query({ since, limit: 2000 })}`, z.array(checkInSchema)),
+  addCheckIn: (body: { mood: number; mental_fatigue: number; recorded_at?: string }) =>
+    authed('/check-ins', checkInSchema, { body }),
+  updateCheckIn: (
+    id: string,
+    body: { mood?: number; mental_fatigue?: number; recorded_at?: string },
+  ) => authed(`/check-ins/${id}`, checkInSchema, { method: 'PATCH', body }),
+  deleteCheckIn: (id: string) => authed(`/check-ins/${id}`, null, { method: 'DELETE' }),
+
+  activityTypes: () => authed('/activity-types', z.array(activityTypeSchema)),
+  addActivityType: (body: { name: string; measure: string; default_unit?: string }) =>
+    authed('/activity-types', activityTypeSchema, { body }),
+  updateActivityType: (id: string, body: { name?: string; default_unit?: string }) =>
+    authed(`/activity-types/${id}`, activityTypeSchema, { method: 'PATCH', body }),
+  deleteActivityType: (id: string) => authed(`/activity-types/${id}`, null, { method: 'DELETE' }),
+
+  activityLogs: (since?: string) =>
+    authed(`/activity-logs${query({ since, limit: 2000 })}`, z.array(activityLogSchema)),
+  addActivityLog: (body: {
+    activity_type_id: string;
+    value: number;
+    unit?: string;
+    recorded_at?: string;
+  }) => authed('/activity-logs', activityLogSchema, { body }),
+  updateActivityLog: (
+    id: string,
+    body: { value?: number; unit?: string; recorded_at?: string },
+  ) => authed(`/activity-logs/${id}`, activityLogSchema, { method: 'PATCH', body }),
+  deleteActivityLog: (id: string) => authed(`/activity-logs/${id}`, null, { method: 'DELETE' }),
+
+  createWidgetToken: () =>
+    authed('/widget-tokens', widgetTokenSchema, { method: 'POST', body: {} }),
+  widgetTokens: () => authed('/widget-tokens', z.array(widgetTokenInfoSchema)),
+  revokeWidgetToken: (id: string) => authed(`/widget-tokens/${id}`, null, { method: 'DELETE' }),
+};
