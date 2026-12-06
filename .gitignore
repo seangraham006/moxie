@@ -51,3 +51,9 @@ modules/**/android/.gradle/
 
 # Built Android packages
 *.apk
+
+# Temporary scratch notes
+COPY-ME.md
+
+# Python bytecode (the Vercel API entry point lives outside backend/)
+__pycache__/
