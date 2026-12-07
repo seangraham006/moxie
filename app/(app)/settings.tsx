@@ -5,6 +5,7 @@ import { Linking, Platform, Pressable, ScrollView, Share, Text, View } from 'rea
 import { MoxieWidgets } from '../../modules/moxie-widgets';
 import { PRIVACY_URL } from '../../src/api/client';
 import { useAuth } from '../../src/auth/AuthContext';
+import { formatDateTime } from '../../src/lib/dates';
 import { release } from '../../src/lib/release';
 import { disableWidgets, enableWidgets } from '../../src/widgets/link';
 import { Button, Card, colors, ErrorText, styles } from '../../src/ui/common';
@@ -54,9 +55,6 @@ function WidgetsCard() {
   );
 }
 
-function formatDate(value: string | Date): string {
-  return new Date(value).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-}
 
 type Check = 'idle' | 'checking' | 'downloading' | 'upToDate' | 'failed';
 
@@ -94,7 +92,7 @@ function VersionCard() {
         <>
           <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>{release.title}</Text>
           <Text style={muted}>
-            Released {formatDate(release.date)} · {release.commit.slice(0, 7)}
+            Released {formatDateTime(release.date)} · {release.commit.slice(0, 7)}
           </Text>
         </>
       ) : (
@@ -103,7 +101,7 @@ function VersionCard() {
       <Text style={muted}>
         {fromUpdate
           ? `Running an over-the-air update (${Updates.updateId?.slice(0, 8)}, downloaded ${
-              Updates.createdAt ? formatDate(Updates.createdAt) : 'recently'
+              Updates.createdAt ? formatDateTime(Updates.createdAt) : 'recently'
             }).`
           : 'Running the version built into the app.'}
       </Text>

@@ -147,7 +147,7 @@ def test_custom_activity_lifecycle(client, alice):
 
 
 def test_list_filters_by_activity_and_time(client, alice):
-    old = (datetime.now(timezone.utc) - timedelta(days=10)).isoformat()
+    old = (datetime.now(timezone.utc) - timedelta(days=6)).isoformat()
     client.post("/activity-logs", json={"activity_type_id": str(RUNNING), "value": 5, "recorded_at": old}, headers=alice)
     client.post("/activity-logs", json={"activity_type_id": str(RUNNING), "value": 6}, headers=alice)
     client.post("/activity-logs", json={"activity_type_id": str(READING), "value": 30}, headers=alice)
@@ -321,3 +321,21 @@ def test_activity_energy_effect(client, alice):
         assert client.post("/activity-logs", json=body, headers=alice).status_code == 422
     export = client.get("/auth/me/export", headers=alice).json()
     assert sorted(str(l["energy_effect"]) for l in export["activity_logs"]) == ["-1", "None"]
+
+
+def test_new_entries_can_be_backdated_up_to_a_week(client, alice):
+    now = datetime.now(timezone.utc)
+    three_hours = (now - timedelta(hours=3)).isoformat()
+    six_days = (now - timedelta(days=6)).isoformat()
+    eight_days = (now - timedelta(days=8)).isoformat()
+    for at in (three_hours, six_days):
+        assert client.post("/check-ins", json={"energy": 3, "recorded_at": at}, headers=alice).status_code == 201
+        body = {"activity_type_id": str(RUNNING), "value": 5, "energy_effect": 0, "recorded_at": at}
+        assert client.post("/activity-logs", json=body, headers=alice).status_code == 201
+    created = client.post("/check-ins", json={"energy": 3, "recorded_at": eight_days}, headers=alice)
+    assert created.status_code == 422
+    body = {"activity_type_id": str(RUNNING), "value": 5, "energy_effect": 0, "recorded_at": eight_days}
+    assert client.post("/activity-logs", json=body, headers=alice).status_code == 422
+    # Editing can still move an entry further back.
+    item = client.get("/check-ins", headers=alice).json()[0]
+    assert client.patch(f"/check-ins/{item['id']}", json={"recorded_at": eight_days}, headers=alice).status_code == 200

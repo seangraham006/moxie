@@ -18,8 +18,20 @@ def _check_recorded_at(value: datetime) -> datetime:
     return value
 
 
-# Inputs must be timezone-aware and not in the future; outputs are always UTC-aware.
+MAX_BACKDATE = timedelta(days=7)
+
+
+def _check_new_recorded_at(value: datetime) -> datetime:
+    value = _check_recorded_at(value)
+    if value < datetime.now(timezone.utc) - MAX_BACKDATE:
+        raise ValueError("recorded_at can be at most 7 days ago for a new entry")
+    return value
+
+
+# Inputs must be timezone-aware and not in the future; outputs are always UTC-aware. New entries
+# can be backdated up to a week (the Log screen's "When"); edits can move an entry further back.
 RecordedAtIn = Annotated[datetime, AfterValidator(_check_recorded_at)]
+RecordedAtNew = Annotated[datetime, AfterValidator(_check_new_recorded_at)]
 UtcDatetime = Annotated[datetime, AfterValidator(_as_utc)]
 
 
@@ -48,7 +60,7 @@ class CheckInCreate(_LegacyFatigue):
     # Retired (check-ins are energy only); still accepted from widgets on older builds.
     mood: int | None = Field(default=None, ge=1, le=5)
     energy: int | None = Field(default=None, ge=1, le=5)
-    recorded_at: RecordedAtIn | None = None
+    recorded_at: RecordedAtNew | None = None
     client_id: uuid.UUID | None = None
 
     @model_validator(mode="after")
@@ -124,7 +136,7 @@ class ActivityLogCreate(BaseModel):
     unit: str | None = None
     # Optional only so widgets on older builds keep working; the app and new widgets require it.
     energy_effect: EnergyEffect | None = None
-    recorded_at: RecordedAtIn | None = None
+    recorded_at: RecordedAtNew | None = None
     client_id: uuid.UUID | None = None
 
 

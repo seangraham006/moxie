@@ -100,12 +100,12 @@ def test_endpoint_shows_only_own_data_and_compares_periods(client):
         client.post("/check-ins", json={"energy": 4, "recorded_at": at}, headers=alice)
         client.post("/activity-logs", json={"activity_type_id": run, "value": 5, "energy_effect": 1, "recorded_at": at}, headers=alice)
     # Alice's previous period, and Bob's data, which must not leak into Alice's.
-    client.post("/check-ins", json={"energy": 2, "recorded_at": (now - timedelta(days=10)).isoformat()}, headers=alice)
+    client.post("/check-ins", json={"energy": 2, "recorded_at": (now - timedelta(days=5)).isoformat()}, headers=alice)
     for i in range(3):
         client.post("/check-ins", json={"energy": 1}, headers=bob)
         client.post("/activity-logs", json={"activity_type_id": run, "value": 9, "energy_effect": -1}, headers=bob)
 
-    data = client.get("/insights", params={"days": 7, "tz": "Europe/London"}, headers=alice).json()
+    data = client.get("/insights", params={"days": 3, "tz": "Europe/London"}, headers=alice).json()
     assert data["overall"] == {"average": 4.0, "check_ins": 3, "previous_average": 2.0, "previous_check_ins": 1}
     [running] = data["activities"]
     assert running["name"] == "Running" and running["logs"] == 3 and running["net"] == 100
