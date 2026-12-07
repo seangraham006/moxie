@@ -21,6 +21,10 @@ TextView, ImageView…). Adding a new widget means adding a provider in `res/xml
 
 ## Other things that are easy to get wrong
 
+- **Try risky changes on staging first:** push to the `staging` branch (README → Staging) for
+  migrations, widget and other native changes, then merge to `main`. Small, safe fixes can go
+  straight to `main`.
+
 - **Native vs over-the-air:** anything under `modules/`, a native library, `app.json` native
   settings or the icon changes the runtime fingerprint, so the release builds a new app
   instead of an over-the-air update. Say so when a change will need a new install.

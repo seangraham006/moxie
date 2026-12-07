@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { z } from 'zod';
 
@@ -22,17 +23,18 @@ export class ApiError extends Error {
   }
 }
 
-/** The hosted API (Vercel). Release builds of the phone app always use it. */
+/** The hosted API (Vercel). Release builds of the phone app use it, or staging's for Moxie Dev. */
 export const PRODUCTION_API_URL = 'https://moxie-nu.vercel.app/api';
+const HOSTED_API_URL: string = Constants.expoConfig?.extra?.apiUrl ?? PRODUCTION_API_URL;
 
 // 10.0.2.2 is the host machine as seen from the Android emulator.
 const devUrl = Platform.OS === 'android' ? 'http://10.0.2.2:8000' : 'http://localhost:8000';
 
 // Release builds ignore EXPO_PUBLIC_API_URL, so a local .env pointing at localhost can never
 // ship: the website calls the API on its own origin (Vercel serves both), and the phone app
-// calls the hosted API. Development uses EXPO_PUBLIC_API_URL, falling back to a local backend.
+// calls the hosted API (staging's in Moxie Dev, from app.config.ts). Development uses EXPO_PUBLIC_API_URL, falling back to a local backend.
 function apiUrl(): string {
-  if (!__DEV__) return Platform.OS === 'web' ? '/api' : PRODUCTION_API_URL;
+  if (!__DEV__) return Platform.OS === 'web' ? '/api' : HOSTED_API_URL;
   return process.env.EXPO_PUBLIC_API_URL ?? devUrl;
 }
 export const API_URL = apiUrl().replace(/\/$/, '');

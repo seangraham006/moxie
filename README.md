@@ -92,6 +92,21 @@ You can also run it by hand from **Actions → Deploy → Run workflow**, choosi
 app gets an update, a build, a Play bundle without submitting it (for Play's first, manual
 upload), or nothing. Google Play setup is in [docs/play-store.md](docs/play-store.md).
 
+### Staging
+
+Pushing to the `staging` branch runs the same workflow against a separate copy of everything,
+so changes can be tried before they reach real data:
+
+| | Production (`main`) | Staging (`staging`) |
+|---|---|---|
+| Website + API | https://moxie-nu.vercel.app | https://moxie-staging-three.vercel.app (Vercel project `moxie-staging`) |
+| Database | production Layerbase database | separate staging database |
+| Phone app | Moxie (`com.moxie.app`), update channel `production` | Moxie Dev (`com.moxie.app.dev`, orange icon), channel `staging`; installs next to Moxie |
+| Configuration | GitHub environment `production` | GitHub environment `staging` (same names) |
+
+Moxie Dev is the same app built with `APP_VARIANT=staging` (see `app.config.ts`, and the
+`staging` profile in `eas.json`).
+
 **Configuration** lives in the GitHub environment `production` (Settings → Environments), limited
 to the `main` branch:
 
