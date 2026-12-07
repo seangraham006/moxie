@@ -1,4 +1,5 @@
 import { Tabs, useIsFocused } from 'expo-router';
+import { getHeaderTitle, Header } from 'expo-router/react-navigation';
 import { ReactNode, useEffect } from 'react';
 import { AppState, View } from 'react-native';
 import { MoxieWidgets } from '../../modules/moxie-widgets';
@@ -54,6 +55,17 @@ export default function AppLayout() {
       <Tabs
         screenLayout={({ children }) => <Scene>{children}</Scene>}
         screenOptions={({ route }) => ({
+          // Headers sit outside screenLayout, so Scene can't hide them. Inactive tabs stay mounted
+          // underneath, and their titles showed through the translucent header; keep only the
+          // focused tab's header visible. It keeps its space, so nothing shifts on switching.
+          header: ({ navigation, route: headerRoute, options, layout }) => (
+            <View
+              style={{ opacity: navigation.isFocused() ? 1 : 0 }}
+              pointerEvents={navigation.isFocused() ? 'auto' : 'none'}
+            >
+              <Header {...options} layout={layout} title={getHeaderTitle(options, headerRoute.name)} />
+            </View>
+          ),
           headerStyle: { backgroundColor: 'rgba(11, 15, 51, 0.85)', borderBottomWidth: 0 },
           headerShadowVisible: false,
           headerTintColor: colors.text,
