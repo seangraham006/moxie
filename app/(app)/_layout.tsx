@@ -81,6 +81,7 @@ export default function AppLayout() {
         })}
       >
         <Tabs.Screen name="index" options={{ title: 'Log' }} />
+        <Tabs.Screen name="insights" options={{ title: 'Insights' }} />
         <Tabs.Screen name="history" options={{ title: 'History' }} />
         <Tabs.Screen name="activities" options={{ title: 'Activities' }} />
         <Tabs.Screen name="settings" options={{ title: 'Settings' }} />

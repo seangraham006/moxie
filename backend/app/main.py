@@ -4,7 +4,7 @@ from sqlalchemy import text
 
 from app.config import get_settings
 from app.db import get_engine
-from app.routers import activities, auth, checkins, widgets
+from app.routers import activities, auth, checkins, insights, widgets
 
 app = FastAPI(title="Moxie API")
 
@@ -19,6 +19,7 @@ app.include_router(auth.router)
 app.include_router(checkins.router)
 app.include_router(activities.router)
 app.include_router(widgets.router)
+app.include_router(insights.router)
 
 
 @app.get("/health", tags=["health"])

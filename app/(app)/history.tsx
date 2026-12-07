@@ -10,14 +10,9 @@ import { dailyAggregate, Point, scalePoints, seriesMax, Series } from '../../src
 import { Button, Card, colors, ErrorText, styles } from '../../src/ui/common';
 import { Entry, EditEntryModal } from '../../src/ui/EditEntryModal';
 import { LineChart } from '../../src/ui/LineChart';
+import { RangeSelect } from '../../src/ui/RangeSelect';
 import { Select } from '../../src/ui/Select';
 
-const RANGES = [
-  { value: '7', label: 'Last 7 days' },
-  { value: '30', label: 'Last 30 days' },
-  { value: '90', label: 'Last 90 days' },
-  { value: '365', label: 'Last year' },
-];
 const COMPARE = 'compare';
 
 export default function HistoryScreen() {
@@ -137,7 +132,7 @@ export default function HistoryScreen() {
   return (
     <ScrollView contentContainerStyle={styles.screen}>
       <View style={styles.column}>
-        <Select value={range} options={RANGES} onChange={setRange} />
+        <RangeSelect value={range} onChange={setRange} />
         <ErrorText message={error} />
 
         <Card title="Energy" accent={colors.energy}>

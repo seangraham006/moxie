@@ -34,6 +34,37 @@ const measureSchema = z.object({
   max_value: z.number(),
   integer: z.boolean(),
 });
+const averageSchema = z.number().nullable();
+const insightsSchema = z.object({
+  days: z.number(),
+  overall: z.object({
+    average: averageSchema,
+    check_ins: z.number(),
+    previous_average: averageSchema,
+    previous_check_ins: z.number(),
+  }),
+  streak: z.object({ current: z.number(), best: z.number() }),
+  time_of_day: z.array(z.object({ key: z.string(), label: z.string(), average: averageSchema, count: z.number() })),
+  activities: z.array(
+    z.object({
+      activity_type_id: z.string(),
+      name: z.string(),
+      logs: z.number(),
+      answered: z.number(),
+      raised: z.number(),
+      kept: z.number(),
+      lowered: z.number(),
+      net: z.number().nullable(),
+      measured_lift: z.number().nullable(),
+      lift_check_ins: z.number(),
+      with_average: averageSchema,
+      without_average: averageSchema,
+      days_with: z.number(),
+      days_without: z.number(),
+    }),
+  ),
+  progress: z.object({ check_ins: z.number(), needed: z.number() }),
+});
 const widgetTokenSchema = z.object({ id: z.string(), token: z.string() });
 const widgetTokenInfoSchema = z.object({
   id: z.string(),
@@ -46,6 +77,8 @@ export type CheckIn = z.infer<typeof checkInSchema>;
 export type ActivityType = z.infer<typeof activityTypeSchema>;
 export type ActivityLog = z.infer<typeof activityLogSchema>;
 export type Measure = z.infer<typeof measureSchema>;
+export type Insights = z.infer<typeof insightsSchema>;
+export type ActivityInsight = Insights['activities'][number];
 export type WidgetTokenInfo = z.infer<typeof widgetTokenInfoSchema>;
 
 function query(params: Record<string, string | number | undefined>) {
@@ -91,6 +124,12 @@ export const tracking = {
     body: { value?: number; unit?: string; energy_effect?: -1 | 0 | 1; recorded_at?: string },
   ) => authed(`/activity-logs/${id}`, activityLogSchema, { method: 'PATCH', body }),
   deleteActivityLog: (id: string) => authed(`/activity-logs/${id}`, null, { method: 'DELETE' }),
+
+  insights: (days: number) =>
+    authed(
+      `/insights${query({ days, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' })}`,
+      insightsSchema,
+    ),
 
   createWidgetToken: () =>
     authed('/widget-tokens', widgetTokenSchema, { method: 'POST', body: {} }),
