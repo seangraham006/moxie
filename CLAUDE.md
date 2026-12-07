@@ -39,5 +39,8 @@ TextView, ImageView…). Adding a new widget means adding a provider in `res/xml
   user data, and to `DELETE /auth/me`.
 - **Health data needs consent:** endpoints that add or change check-ins, activity logs or
   custom activities use `ConsentedUser` / `ConsentedUserOrWidget` (app/deps.py).
-- **The local `.env` points at the production database.** For local testing, override
+- **Local settings:** the backend reads `.env.staging` by default and `.env.prod` only with
+  `MOXIE_ENV=prod` (backend/app/config.py). For throwaway local testing, override
   `DATABASE_URL` with a SQLite file (`sqlite:////path/to/local.db`) and run `alembic upgrade head`.
+- **Never print secrets:** don't `cat`/`grep` `.env.*` or `COPY-ME.md`, or echo connection
+  strings or error messages that may contain them. Print only names, hostnames or lengths.

@@ -1,11 +1,21 @@
+import os
 from functools import lru_cache
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+# Local runs read .env.<MOXIE_ENV> from the repo root (or backend/): .env.staging by default, so
+# local work never touches production by accident; MOXIE_ENV=prod reads .env.prod. Deployed
+# copies (Vercel, GitHub Actions) get real environment variables, which always win, and have
+# no such files.
+MOXIE_ENV = os.environ.get("MOXIE_ENV", "staging")
+
+
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=("../.env", ".env"), extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=(f"../.env.{MOXIE_ENV}", f".env.{MOXIE_ENV}"), extra="ignore"
+    )
 
     database_url: str
     jwt_secret: str = Field(min_length=32)

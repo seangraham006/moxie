@@ -51,7 +51,9 @@ uvicorn app.main:app --port 8000         # run the API
 python -m pytest                         # tests (in-memory SQLite, no real DB)
 ```
 
-Configuration comes from `.env` (see `.env.example`; `.env` is git-ignored).
+Configuration comes from `.env.staging`, or `.env.prod` with `MOXIE_ENV=prod` (see `.env.example`;
+both are git-ignored). Local runs use staging by default, so they can't touch production by
+accident.
 
 ### Web
 
