@@ -8,7 +8,8 @@ from app.config import get_settings
 from app.deps import CurrentUser, DbSession
 from app.models import ActivityLog, ActivityType, CheckIn, RefreshToken, User, WidgetToken
 from app.google import GoogleTokenError, verify_google_id_token
-from app.schemas import Credentials, GoogleSignIn, RefreshRequest, TokenPair, UserOut
+from app.schemas import Credentials, GoogleSignIn, HealthConsent, RefreshRequest, TokenPair, UserOut
+from app.schemas_tracking import ActivityLogOut, CheckInOut
 from app.security import (
     DUMMY_HASH,
     create_access_token,
@@ -155,6 +156,59 @@ def logout(body: RefreshRequest, db: DbSession) -> None:
 @router.get("/me", response_model=UserOut)
 def me(user: CurrentUser) -> User:
     return user
+
+
+@router.post("/me/consent", response_model=UserOut)
+def give_consent(body: HealthConsent, user: CurrentUser, db: DbSession) -> User:
+    """Records explicit consent to storing health data. Keeps the first time it was given."""
+    if user.health_consent_at is None:
+        user.health_consent_at = datetime.now(timezone.utc)
+        db.commit()
+    return user
+
+
+@router.get("/me/export")
+def export_data(user: CurrentUser, db: DbSession) -> dict:
+    """Everything Moxie holds about the user, as JSON (GDPR rights of access and portability).
+
+    Secrets are left out: password and token hashes are only useful for checking sign-ins.
+    """
+    def own(model, order):
+        return list(db.scalars(select(model).where(model.user_id == user.id).order_by(order)))
+
+    types = own(ActivityType, ActivityType.created_at)
+    names = {t.id: t.name for t in db.scalars(select(ActivityType))}
+    return {
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "account": {
+            "email": user.email,
+            "created_at": user.created_at.isoformat(),
+            "sign_in_methods": [m for m, on in (("password", user.password_hash), ("google", user.google_sub)) if on],
+            "health_consent_at": user.health_consent_at.isoformat() if user.health_consent_at else None,
+        },
+        "check_ins": [CheckInOut.model_validate(c).model_dump(mode="json", exclude={"mental_fatigue"})
+                      for c in own(CheckIn, CheckIn.recorded_at)],
+        "custom_activities": [
+            {"id": str(t.id), "name": t.name, "measure": t.measure, "default_unit": t.default_unit,
+             "created_at": t.created_at.isoformat()}
+            for t in types
+        ],
+        "activity_logs": [
+            {**ActivityLogOut.model_validate(log).model_dump(mode="json"), "activity": names.get(log.activity_type_id)}
+            for log in own(ActivityLog, ActivityLog.recorded_at)
+        ],
+        "widget_keys": [
+            {"label": w.label, "created_at": w.created_at.isoformat(),
+             "last_used_at": w.last_used_at.isoformat() if w.last_used_at else None,
+             "revoked_at": w.revoked_at.isoformat() if w.revoked_at else None}
+            for w in own(WidgetToken, WidgetToken.created_at)
+        ],
+        "sign_in_sessions": [
+            {"created_at": r.created_at.isoformat(), "expires_at": r.expires_at.isoformat(),
+             "revoked_at": r.revoked_at.isoformat() if r.revoked_at else None}
+            for r in own(RefreshToken, RefreshToken.created_at)
+        ],
+    }
 
 
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)

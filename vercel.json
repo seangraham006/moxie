@@ -7,6 +7,9 @@
   "installCommand": "npm ci",
   "buildCommand": "npx expo export --platform web",
   "outputDirectory": "dist",
+  "regions": [
+    "lhr1"
+  ],
   "functions": {
     "api/index.py": {
       "includeFiles": "backend/app/**"

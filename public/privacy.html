@@ -26,71 +26,110 @@
 <p class="muted">Effective 7 December 2026</p>
 
 <p>Moxie is a personal tracker for mood, energy and activities, with an Android app,
-home-screen widgets and a website. This policy explains what Moxie stores, why, and what you
-can do about it.</p>
+home-screen widgets and a website. This policy explains what Moxie stores, why, where, and the
+rights you have over it under the UK and EU General Data Protection Regulation (GDPR).</p>
+
+<h2>Who is responsible</h2>
+<p>Moxie is run by an individual developer, who is the data controller for the information
+described here. Contact: <a href="mailto:seangraham006@gmail.com">seangraham006@gmail.com</a>.</p>
 
 <h2>What Moxie stores</h2>
 <ul>
   <li><strong>Your account:</strong> your email address, and either a password (stored only as
     an Argon2id hash, never in readable form) or, if you sign in with Google, your Google account
-    identifier and email address.</li>
+    identifier. Also when you created the account and when you gave consent (below).</li>
   <li><strong>Check-ins:</strong> the mood and energy scores (1–5) you save, and when you
     saved them.</li>
   <li><strong>Activities:</strong> the activities you log (for example a run's distance or time
     spent reading), the units you used, when they happened, and the names of any custom
     activities you create.</li>
   <li><strong>Sign-in sessions:</strong> security tokens that keep you signed in, stored as
-    hashes, plus a separate token for the widgets that can only add entries.</li>
+    hashes, plus a separate key for the widgets that can only add entries.</li>
 </ul>
 <p>Moxie does not collect your location, contacts, photos, device identifiers or advertising
-ID, and contains no ads or analytics.</p>
+ID, contains no ads or analytics, and makes no automated decisions about you.</p>
 
-<h2>Why</h2>
-<p>Only to provide the app: to sign you in, save your entries, and show them back to you as
-history and charts on your phone and on the web. Moxie does not sell your data, share it for
-advertising, or use it to profile you.</p>
+<h2>Why, and on what legal basis</h2>
+<ul>
+  <li><strong>Your account</strong> is needed to provide the service you signed up for
+    (GDPR article 6(1)(b), contract).</li>
+  <li><strong>Your mood, energy and activity data</strong> can reveal information about your
+    health, which GDPR treats as special category data. Moxie stores it only with your
+    <strong>explicit consent</strong> (articles 6(1)(a) and 9(2)(a)), which the app asks for
+    before you can record anything. It is used only to show you your own history and charts.</li>
+  <li><strong>Security records</strong> (sign-in sessions, and the hosting provider's short-lived
+    request logs) are kept to keep your account and the service secure (article 6(1)(f),
+    legitimate interests).</li>
+</ul>
+<p>Moxie never sells your data, shares it for advertising, or uses it to profile you.</p>
+
+<h2>Where it is stored</h2>
+<p>Your account and entries are stored in a database in <strong>London, UK</strong>, and the
+website and API that read and write them also run in London. A few services run by US
+companies are involved (listed below); where they process data outside the UK, they do so under
+the UK–US data bridge or standard contractual clauses.</p>
 
 <h2>On your phone</h2>
 <p>Entries saved from a widget while you are offline wait on your phone until they can be
-uploaded, then are removed from the queue. The widget's token is encrypted with an Android
+uploaded, then are removed from the queue. The widget's key is encrypted with an Android
 Keystore key and is deleted when you sign out.</p>
 
 <h2>Services Moxie relies on</h2>
-<p>These companies process data on Moxie's behalf, only to run the service:</p>
+<p>These companies process data on Moxie's behalf, only to run the service, under data
+processing terms:</p>
 <ul>
-  <li><strong>Vercel</strong> hosts the website and API. Like most web hosts, it keeps
-    short-lived request logs, which include IP addresses.</li>
-  <li><strong>Layerbase</strong> hosts the database where your account and entries are
-    stored.</li>
+  <li><strong>Supabase</strong> hosts the database where your account and entries are stored
+    (London region).</li>
+  <li><strong>Vercel</strong> hosts the website and API (London region). Like most web hosts,
+    it keeps short-lived request logs, which include IP addresses.</li>
   <li><strong>Google</strong> handles "Sign in with Google", if you use it.</li>
   <li><strong>Expo</strong> delivers app updates: the app checks Expo's servers for a newer
-    version when it opens.</li>
+    version when it opens. No account or health data is sent.</li>
 </ul>
 
 <h2>Security</h2>
 <p>All traffic uses HTTPS. You can only ever read or change your own entries. Passwords and
-session tokens are stored as hashes, and the widget token cannot read, change or delete
-anything.</p>
+session tokens are stored as hashes, the widget key cannot read, change or delete anything,
+and the database refuses access to anything but Moxie's own API.</p>
 
 <h2 id="delete">Keeping and deleting your data</h2>
 <p>Your entries are kept until you delete them. You can edit or delete any check-in, activity
 log or custom activity at any time in the app or on the website, and deleted entries are
-removed straight away.</p>
+removed straight away. Sign-in sessions expire after 30 days.</p>
 <p>To delete your account and everything in it, sign in to the app or the website
 (<a href="https://moxie-nu.vercel.app">moxie-nu.vercel.app</a>) and choose
 <strong>Settings → Delete account</strong>. Your account and all its entries are deleted
 immediately and can't be recovered. If you can't sign in, email
 <a href="mailto:seangraham006@gmail.com">seangraham006@gmail.com</a> from the address you
-signed up with, and your account will be deleted within 30 days.</p>
+signed up with, and your account will be deleted within 30 days. Deleted data may remain in
+the database host's routine backups for a short time, until they are overwritten.</p>
+
+<h2>Your rights</h2>
+<p>You have the right to:</p>
+<ul>
+  <li><strong>Access and portability:</strong> get a copy of your data. Use
+    <strong>Settings → Download my data</strong> for a machine-readable (JSON) copy of
+    everything Moxie holds about you.</li>
+  <li><strong>Rectification:</strong> correct your entries, by editing them in the app.</li>
+  <li><strong>Erasure:</strong> delete entries, or your whole account, as described above.</li>
+  <li><strong>Withdraw consent</strong> at any time, by deleting your health data or your
+    account. This doesn't affect anything done with your consent before you withdrew it.</li>
+  <li><strong>Restriction and objection:</strong> ask Moxie to stop or limit processing your
+    data.</li>
+  <li><strong>Complain</strong> to a data protection authority: in the UK, the Information
+    Commissioner's Office (<a href="https://ico.org.uk/make-a-complaint/">ico.org.uk</a>), or the
+    authority where you live in the EU.</li>
+</ul>
+<p>For anything you can't do in the app, email
+<a href="mailto:seangraham006@gmail.com">seangraham006@gmail.com</a>; you'll get a reply within
+one month.</p>
 
 <h2>Children</h2>
 <p>Moxie is not intended for children under 13 and does not knowingly collect their data.</p>
 
 <h2>Changes</h2>
-<p>If this policy changes, the new version will be posted here with a new effective date.</p>
-
-<h2>Contact</h2>
-<p>Questions or requests: <a href="mailto:seangraham006@gmail.com">seangraham006@gmail.com</a>.</p>
+<p>If this policy changes, the new version will be posted here with a new effective date, and
+significant changes will be shown in the app.</p>
 </main>
 </body>
 </html>

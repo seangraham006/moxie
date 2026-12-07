@@ -33,5 +33,11 @@ TextView, ImageView…). Adding a new widget means adding a provider in `res/xml
 - **Old phones keep old widgets:** widgets on an older build keep sending what they sent
   before (for example `mental_fatigue`, which the API still accepts and converts to
   `energy` = 6 − fatigue). Don't remove such compatibility until every phone has the new build.
+- **New tables need row level security:** in the migration that creates a table, also run
+  `ALTER TABLE … ENABLE ROW LEVEL SECURITY` on PostgreSQL (see migration a7c3e9d15b42), or
+  Supabase's Data API exposes it. Also add it to the export in `GET /auth/me/export` if it holds
+  user data, and to `DELETE /auth/me`.
+- **Health data needs consent:** endpoints that add or change check-ins, activity logs or
+  custom activities use `ConsentedUser` / `ConsentedUserOrWidget` (app/deps.py).
 - **The local `.env` points at the production database.** For local testing, override
   `DATABASE_URL` with a SQLite file (`sqlite:////path/to/local.db`) and run `alembic upgrade head`.

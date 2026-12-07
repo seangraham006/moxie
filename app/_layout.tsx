@@ -40,8 +40,12 @@ function Routes() {
         contentStyle: { backgroundColor: 'transparent' },
       }}
     >
-      <Stack.Protected guard={state.status === 'signedIn'}>
+      {/* Health data needs explicit consent (GDPR article 9) before the app can be used. */}
+      <Stack.Protected guard={state.status === 'signedIn' && Boolean(state.user.health_consent_at)}>
         <Stack.Screen name="(app)" options={{ headerShown: false }} />
+      </Stack.Protected>
+      <Stack.Protected guard={state.status === 'signedIn' && !state.user.health_consent_at}>
+        <Stack.Screen name="consent" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={state.status === 'signedOut'}>
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />

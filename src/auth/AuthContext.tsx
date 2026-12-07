@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { z } from 'zod';
 import { api, ApiError, TokenPair, User, userSchema } from '../api/client';
 import { authed, setExpiredHandler, setSession } from '../api/session';
 import { clearRefreshToken, loadRefreshToken, saveRefreshToken } from './storage';
@@ -17,6 +18,10 @@ type AuthContextValue = {
   register: (email: string, password: string) => Promise<void>;
   signInWithGoogle: (idToken: string) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Records the user's explicit consent to storing their health data. */
+  giveConsent: () => Promise<void>;
+  /** Everything Moxie holds about the user, as pretty-printed JSON. */
+  exportData: () => Promise<string>;
   /** Deletes the account and all its data on the server, then signs out on this device. */
   deleteAccount: () => Promise<void>;
 };
@@ -70,6 +75,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setSession(null);
         setState({ status: 'signedOut' });
         if (stored) await api.logout(stored).catch(() => {});
+      },
+      giveConsent: async () => {
+        const user = await authed('/auth/me/consent', userSchema, { body: { consent: true } });
+        setState({ status: 'signedIn', user });
+      },
+      exportData: async () => {
+        const data = await authed('/auth/me/export', z.unknown());
+        return JSON.stringify(data, null, 2);
       },
       deleteAccount: async () => {
         // Server first: if it fails, nothing on this device has changed and the user can retry.

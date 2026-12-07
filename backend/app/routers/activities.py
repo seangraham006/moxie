@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Query, Response, status
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 
-from app.deps import CurrentUser, DbSession, UserOrWidget
+from app.deps import ConsentedUser, ConsentedUserOrWidget, CurrentUser, DbSession
 from app.measurements import MEASURES, Measure, normalise
 from app.models import ActivityLog, ActivityType
 from app.schemas_tracking import (
@@ -120,7 +120,7 @@ def _name_taken(db: DbSession, user_id: uuid.UUID, name: str, exclude: uuid.UUID
 
 
 @router.post("/activity-types", response_model=ActivityTypeOut, status_code=status.HTTP_201_CREATED)
-def create_type(body: ActivityTypeCreate, db: DbSession, user: CurrentUser) -> ActivityTypeOut:
+def create_type(body: ActivityTypeCreate, db: DbSession, user: ConsentedUser) -> ActivityTypeOut:
     measure = _measure(body.measure)
     unit = body.default_unit or measure.canonical
     _check_unit(measure, unit)
@@ -138,7 +138,7 @@ def create_type(body: ActivityTypeCreate, db: DbSession, user: CurrentUser) -> A
 
 @router.patch("/activity-types/{type_id}", response_model=ActivityTypeOut)
 def update_type(
-    type_id: uuid.UUID, body: ActivityTypeUpdate, db: DbSession, user: CurrentUser
+    type_id: uuid.UUID, body: ActivityTypeUpdate, db: DbSession, user: ConsentedUser
 ) -> ActivityTypeOut:
     item = _own_type(db, user.id, type_id)
     if body.name is not None:
@@ -172,7 +172,7 @@ def _own_log(db: DbSession, user_id: uuid.UUID, log_id: uuid.UUID) -> ActivityLo
 
 @router.post("/activity-logs", response_model=ActivityLogOut, status_code=status.HTTP_201_CREATED)
 def create_log(
-    body: ActivityLogCreate, db: DbSession, user: UserOrWidget, response: Response
+    body: ActivityLogCreate, db: DbSession, user: ConsentedUserOrWidget, response: Response
 ) -> ActivityLog:
     if body.client_id:
         existing = db.scalar(
@@ -227,7 +227,7 @@ def list_logs(
 
 @router.patch("/activity-logs/{log_id}", response_model=ActivityLogOut)
 def update_log(
-    log_id: uuid.UUID, body: ActivityLogUpdate, db: DbSession, user: CurrentUser
+    log_id: uuid.UUID, body: ActivityLogUpdate, db: DbSession, user: ConsentedUser
 ) -> ActivityLog:
     item = _own_log(db, user.id, log_id)
     activity = db.get(ActivityType, item.activity_type_id)

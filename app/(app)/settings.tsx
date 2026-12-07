@@ -1,8 +1,8 @@
 import * as Updates from 'expo-updates';
 import { useState } from 'react';
-import { Platform } from 'react-native';
-import { ScrollView, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { MoxieWidgets } from '../../modules/moxie-widgets';
+import { PRIVACY_URL } from '../../src/api/client';
 import { useAuth } from '../../src/auth/AuthContext';
 import { release } from '../../src/lib/release';
 import { disableWidgets, enableWidgets } from '../../src/widgets/link';
@@ -116,6 +116,49 @@ function VersionCard() {
   );
 }
 
+/** The user's GDPR rights of access and portability: everything Moxie holds, as JSON. */
+function YourDataCard() {
+  const { exportData } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function download() {
+    setBusy(true);
+    setError(null);
+    try {
+      const json = await exportData();
+      const name = `moxie-data-${new Date().toISOString().slice(0, 10)}.json`;
+      if (Platform.OS === 'web') {
+        const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+        const link = Object.assign(document.createElement('a'), { href: url, download: name });
+        link.click();
+        URL.revokeObjectURL(url);
+      } else {
+        // The share sheet can save it to Files or Drive, or send it by email.
+        await Share.share({ title: name, message: json });
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Something went wrong');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card title="Your data" delay={300} accent={colors.series[0]}>
+      <Text style={{ fontSize: 15, color: colors.muted, lineHeight: 22 }}>
+        Download a copy of everything Moxie holds about you: your account, check-ins, activities
+        and logs, as a JSON file.
+      </Text>
+      <ErrorText message={error} />
+      <Button title="Download my data" variant="secondary" onPress={download} busy={busy} />
+      <Pressable accessibilityRole="link" onPress={() => Linking.openURL(PRIVACY_URL)}>
+        <Text style={{ fontSize: 15, color: colors.primary, fontWeight: '700' }}>Privacy policy</Text>
+      </Pressable>
+    </Card>
+  );
+}
+
 /** Deleting the account takes two presses: the first explains what happens, the second does it. */
 function DeleteAccountCard() {
   const { deleteAccount } = useAuth();
@@ -170,6 +213,7 @@ export default function SettingsScreen() {
         </Card>
         {MoxieWidgets.available && <WidgetsCard />}
         {Platform.OS !== 'web' && <VersionCard />}
+        <YourDataCard />
         <DeleteAccountCard />
       </View>
     </ScrollView>

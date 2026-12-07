@@ -2,6 +2,8 @@ import uuid
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+from app.schemas_tracking import UtcDatetime
+
 
 class Credentials(BaseModel):
     email: EmailStr
@@ -33,3 +35,17 @@ class UserOut(BaseModel):
 
     id: uuid.UUID
     email: EmailStr
+    health_consent_at: UtcDatetime | None = None
+
+
+class HealthConsent(BaseModel):
+    """Must be sent as true: consent is a deliberate act, never a default."""
+
+    consent: bool
+
+    @field_validator("consent")
+    @classmethod
+    def must_be_given(cls, value: bool) -> bool:
+        if value is not True:
+            raise ValueError("consent must be true")
+        return value

@@ -7,7 +7,12 @@ const tokenPairSchema = z.object({
   refresh_token: z.string(),
   expires_in: z.number(),
 });
-const userSchema = z.object({ id: z.string(), email: z.string() });
+const userSchema = z.object({
+  id: z.string(),
+  email: z.string(),
+  // When the user agreed to Moxie storing their health data; null until they have.
+  health_consent_at: z.string().nullable().optional(),
+});
 
 export { userSchema };
 
@@ -26,6 +31,10 @@ export class ApiError extends Error {
 /** The hosted API (Vercel). Release builds of the phone app use it, or staging's for Moxie Dev. */
 export const PRODUCTION_API_URL = 'https://moxie-nu.vercel.app/api';
 const HOSTED_API_URL: string = Constants.expoConfig?.extra?.apiUrl ?? PRODUCTION_API_URL;
+
+/** The privacy policy on the site this build talks to (staging's for Moxie Dev). */
+export const PRIVACY_URL =
+  Platform.OS === 'web' ? '/privacy.html' : HOSTED_API_URL.replace(/\/api$/, '/privacy.html');
 
 // 10.0.2.2 is the host machine as seen from the Android emulator.
 const devUrl = Platform.OS === 'android' ? 'http://10.0.2.2:8000' : 'http://localhost:8000';

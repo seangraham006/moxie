@@ -63,3 +63,26 @@ def get_user_or_widget(
 
 
 UserOrWidget = Annotated[User, Depends(get_user_or_widget)]
+
+
+def _require_consent(user: User) -> User:
+    if user.health_consent_at is None:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "Agree to Moxie storing your mood, energy and activity data first (open the app)",
+        )
+    return user
+
+
+def get_consented_user(user: CurrentUser) -> User:
+    return _require_consent(user)
+
+
+def get_consented_user_or_widget(user: UserOrWidget) -> User:
+    return _require_consent(user)
+
+
+# For adding or changing health data (check-ins and activity logs): GDPR article 9 needs the
+# user's explicit consent first. Reading and deleting stay open, so users keep their rights.
+ConsentedUser = Annotated[User, Depends(get_consented_user)]
+ConsentedUserOrWidget = Annotated[User, Depends(get_consented_user_or_widget)]

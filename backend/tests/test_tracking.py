@@ -7,11 +7,14 @@ from app.measurements import BUILTIN_TYPES
 RUNNING, WEIGHTS, READING, GAMING = (t[0] for t in BUILTIN_TYPES)
 
 
-def make_user(client, email):
+def make_user(client, email, consent=True):
     tokens = client.post(
         "/auth/register", json={"email": email, "password": "correct horse battery"}
     ).json()
-    return {"Authorization": f"Bearer {tokens['access_token']}"}
+    headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+    if consent:
+        assert client.post("/auth/me/consent", json={"consent": True}, headers=headers).status_code == 200
+    return headers
 
 
 @pytest.fixture
@@ -246,3 +249,51 @@ def test_legacy_mental_fatigue_is_converted_to_energy(client, alice):
     assert both.json()["energy"] == 4
     assert client.post("/check-ins", json={"mood": 3}, headers=alice).status_code == 422
     assert client.post("/check-ins", json={"mood": 3, "mental_fatigue": 6}, headers=alice).status_code == 422
+
+
+def test_health_data_needs_explicit_consent(client):
+    carol = make_user(client, "carol@example.com", consent=False)
+    assert client.get("/auth/me", headers=carol).json()["health_consent_at"] is None
+    widget = {"Authorization": f"Bearer {client.post('/widget-tokens', headers=carol).json()['token']}"}
+    run = {"activity_type_id": str(RUNNING), "value": 5, "unit": "km"}
+
+    # Nothing health-related can be added or changed, from the app or a widget...
+    assert client.post("/check-ins", json={"mood": 3, "energy": 3}, headers=carol).status_code == 403
+    assert client.post("/check-ins", json={"mood": 3, "energy": 3}, headers=widget).status_code == 403
+    assert client.post("/activity-logs", json=run, headers=carol).status_code == 403
+    assert client.post("/activity-types", json={"name": "Yoga", "measure": "duration"}, headers=carol).status_code == 403
+    # ...but reading still works, and consent must be a deliberate true.
+    assert client.get("/check-ins", headers=carol).json() == []
+    assert client.post("/auth/me/consent", json={"consent": False}, headers=carol).status_code == 422
+    assert client.post("/auth/me/consent", json={}, headers=carol).status_code == 422
+
+    given = client.post("/auth/me/consent", json={"consent": True}, headers=carol).json()["health_consent_at"]
+    assert given is not None
+    assert client.post("/check-ins", json={"mood": 3, "energy": 3}, headers=widget).status_code == 201
+    assert client.post("/activity-logs", json=run, headers=carol).status_code == 201
+    # Giving it again keeps the original time.
+    again = client.post("/auth/me/consent", json={"consent": True}, headers=carol).json()["health_consent_at"]
+    assert again == given
+
+
+def test_export_contains_only_the_users_own_data(client, alice, bob):
+    client.post("/check-ins", json={"mood": 4, "energy": 2}, headers=alice)
+    yoga = client.post("/activity-types", json={"name": "Yoga", "measure": "duration"}, headers=alice).json()
+    client.post("/activity-logs", json={"activity_type_id": yoga["id"], "value": 30, "unit": "min"}, headers=alice)
+    client.post("/activity-logs", json={"activity_type_id": str(RUNNING), "value": 5, "unit": "km"}, headers=alice)
+    client.post("/widget-tokens", headers=alice)
+    client.post("/check-ins", json={"mood": 1, "energy": 1}, headers=bob)
+
+    assert client.get("/auth/me/export").status_code == 401
+    data = client.get("/auth/me/export", headers=alice).json()
+    assert data["account"]["email"] == "alice@example.com"
+    assert data["account"]["sign_in_methods"] == ["password"]
+    assert data["account"]["health_consent_at"]
+    assert [(c["mood"], c["energy"]) for c in data["check_ins"]] == [(4, 2)]
+    assert "mental_fatigue" not in data["check_ins"][0]
+    assert [t["name"] for t in data["custom_activities"]] == ["Yoga"]
+    assert sorted(log["activity"] for log in data["activity_logs"]) == ["Running", "Yoga"]
+    assert len(data["widget_keys"]) == 1 and len(data["sign_in_sessions"]) == 1
+    # No secrets: neither password nor token hashes.
+    text = str(data)
+    assert "argon2" not in text and "token_hash" not in text and "password_hash" not in text

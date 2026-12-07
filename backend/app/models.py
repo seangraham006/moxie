@@ -29,6 +29,9 @@ class User(Base):
     password_hash: Mapped[str | None] = mapped_column(String(255), default=None)
     # Google's stable account id ("sub"), set once the account has signed in with Google.
     google_sub: Mapped[str | None] = mapped_column(String(255), unique=True, default=None)
+    # When the user gave explicit consent to storing their mood, energy and activity data
+    # (health data under GDPR). None: not given, so no check-ins or activity logs are accepted.
+    health_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 

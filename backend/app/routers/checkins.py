@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.deps import CurrentUser, DbSession, UserOrWidget
+from app.deps import ConsentedUser, ConsentedUserOrWidget, CurrentUser, DbSession
 from app.models import CheckIn
 from app.schemas_tracking import CheckInCreate, CheckInOut, CheckInUpdate
 
@@ -24,7 +24,7 @@ def _owned(db: DbSession, user_id: uuid.UUID, check_in_id: uuid.UUID) -> CheckIn
 
 @router.post("", response_model=CheckInOut, status_code=status.HTTP_201_CREATED)
 def create_check_in(
-    body: CheckInCreate, db: DbSession, user: UserOrWidget, response: Response
+    body: CheckInCreate, db: DbSession, user: ConsentedUserOrWidget, response: Response
 ) -> CheckIn:
     if body.client_id:
         existing = db.scalar(
@@ -69,7 +69,7 @@ def list_check_ins(
 
 @router.patch("/{check_in_id}", response_model=CheckInOut)
 def update_check_in(
-    check_in_id: uuid.UUID, body: CheckInUpdate, db: DbSession, user: CurrentUser
+    check_in_id: uuid.UUID, body: CheckInUpdate, db: DbSession, user: ConsentedUser
 ) -> CheckIn:
     item = _owned(db, user.id, check_in_id)
     for field, value in body.model_dump(exclude_unset=True, exclude_none=True).items():
