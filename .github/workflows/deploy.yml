@@ -39,8 +39,9 @@ env:
   # Only main and staging deploy (see the deploy job's if); everything below keys off which.
   STAGE: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
   SITE: ${{ github.ref_name == 'main' && 'https://moxie-nu.vercel.app' || 'https://moxie-staging-three.vercel.app' }}
-  # Empty for production; "staging" makes app.config.ts produce Moxie Dev.
-  APP_VARIANT: ${{ github.ref_name == 'main' && '' || 'staging' }}
+  # Empty for production; "staging" makes app.config.ts produce Moxie Dev. (Written this way
+  # round because '' counts as false in expressions: "main && '' || 'staging'" gives staging.)
+  APP_VARIANT: ${{ github.ref_name == 'staging' && 'staging' || '' }}
   VERCEL_CLI: vercel@68.6.0
   EAS_CLI: eas-cli@28.2.0
 
