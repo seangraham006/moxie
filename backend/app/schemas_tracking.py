@@ -1,7 +1,7 @@
 import math
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, computed_field, field_validator, model_validator
 
@@ -45,7 +45,8 @@ class _LegacyFatigue(BaseModel):
 
 
 class CheckInCreate(_LegacyFatigue):
-    mood: int = Field(ge=1, le=5)
+    # Retired (check-ins are energy only); still accepted from widgets on older builds.
+    mood: int | None = Field(default=None, ge=1, le=5)
     energy: int | None = Field(default=None, ge=1, le=5)
     recorded_at: RecordedAtIn | None = None
     client_id: uuid.UUID | None = None
@@ -67,7 +68,7 @@ class CheckInOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
-    mood: int
+    mood: int | None
     energy: int
     recorded_at: UtcDatetime
 
@@ -113,10 +114,16 @@ class ActivityTypeOut(BaseModel):
     builtin: bool
 
 
+# -1 = the activity lowered energy, 0 = no difference, 1 = raised it.
+EnergyEffect = Literal[-1, 0, 1]
+
+
 class ActivityLogCreate(BaseModel):
     activity_type_id: uuid.UUID
     value: float = Field(allow_inf_nan=False)
     unit: str | None = None
+    # Optional only so widgets on older builds keep working; the app and new widgets require it.
+    energy_effect: EnergyEffect | None = None
     recorded_at: RecordedAtIn | None = None
     client_id: uuid.UUID | None = None
 
@@ -124,6 +131,7 @@ class ActivityLogCreate(BaseModel):
 class ActivityLogUpdate(BaseModel):
     value: float | None = Field(default=None, allow_inf_nan=False)
     unit: str | None = None
+    energy_effect: EnergyEffect | None = None
     recorded_at: RecordedAtIn | None = None
 
     @field_validator("value")
@@ -142,6 +150,7 @@ class ActivityLogOut(BaseModel):
     value: float
     unit: str
     normalised_value: float
+    energy_effect: int | None
     recorded_at: UtcDatetime
 
 

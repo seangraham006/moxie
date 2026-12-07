@@ -57,18 +57,20 @@ internal object WidgetStore {
   val revision = kotlinx.coroutines.flow.MutableStateFlow(0L)
 
   data class Config(val apiUrl: String, val tokenId: String, val token: String)
-  data class Latest(val mood: Int, val energy: Int, val atMillis: Long)
+  data class Latest(val energy: Int, val atMillis: Long)
   /** A queued POST to the API; [body] excludes client_id and recorded_at, which are added when sending. */
   data class Pending(val clientId: String, val path: String, val body: org.json.JSONObject, val atMillis: Long)
 
-  fun checkIn(clientId: String, mood: Int, energy: Int, atMillis: Long) =
-    Pending(clientId, "/check-ins", org.json.JSONObject().put("mood", mood).put("energy", energy), atMillis)
+  fun checkIn(clientId: String, energy: Int, atMillis: Long) =
+    Pending(clientId, "/check-ins", org.json.JSONObject().put("energy", energy), atMillis)
 
-  fun activityLog(clientId: String, typeId: String, value: Double, unit: String, atMillis: Long) =
+  /** [energyEffect]: -1 the activity lowered energy, 0 no difference, 1 raised it. */
+  fun activityLog(clientId: String, typeId: String, value: Double, unit: String, energyEffect: Int, atMillis: Long) =
     Pending(
       clientId,
       "/activity-logs",
-      org.json.JSONObject().put("activity_type_id", typeId).put("value", value).put("unit", unit),
+      org.json.JSONObject().put("activity_type_id", typeId).put("value", value).put("unit", unit)
+        .put("energy_effect", energyEffect),
       atMillis,
     )
 
@@ -87,11 +89,20 @@ internal object WidgetStore {
   @Synchronized
   fun saveConfig(context: Context, apiUrl: String, tokenId: String, token: String) {
     prefs(context).edit()
+      .putBoolean("wanted", true)
       .putString("api_url", apiUrl)
       .putString("token_id", tokenId)
       .putString("token", SecretBox.encrypt(token))
       .apply()
   }
+
+  /**
+   * Whether the user switched the widgets on (and hasn't switched them off or signed out). Unlike
+   * the credential, this survives the server rejecting the key, so the app can quietly issue a
+   * new one instead of the setting appearing to forget itself.
+   */
+  @Synchronized
+  fun wanted(context: Context): Boolean = prefs(context).getBoolean("wanted", false)
 
   /** Removes the credential only (e.g. after the server rejected it) and keeps queued data. */
   @Synchronized
@@ -103,22 +114,6 @@ internal object WidgetStore {
   @Synchronized
   fun clearAll(context: Context) {
     prefs(context).edit().clear().apply()
-  }
-
-  @Synchronized
-  fun selection(context: Context): Pair<Int?, Int?> {
-    val p = prefs(context)
-    return Pair(p.getInt("sel_mood", 0).takeIf { it > 0 }, p.getInt("sel_energy", 0).takeIf { it > 0 })
-  }
-
-  @Synchronized
-  fun select(context: Context, kind: String, value: Int) {
-    prefs(context).edit().putInt(if (kind == "mood") "sel_mood" else "sel_energy", value).apply()
-  }
-
-  @Synchronized
-  fun clearSelection(context: Context) {
-    prefs(context).edit().remove("sel_mood").remove("sel_energy").remove("sel_fatigue").apply()
   }
 
   /** The activity widget's current choice: which activity, the value being entered and the unit. */
@@ -155,16 +150,16 @@ internal object WidgetStore {
     if (at == 0L) return null
     // Builds before energy stored mental fatigue (5 = exhausted), the same scale reversed.
     val energy = if (p.contains("latest_energy")) p.getInt("latest_energy", 0) else 6 - p.getInt("latest_fatigue", 6)
-    return Latest(p.getInt("latest_mood", 0), energy, at)
+    return Latest(energy, at)
   }
 
   @Synchronized
   fun setLatest(context: Context, latest: Latest, onlyIfNewer: Boolean = false) {
     if (onlyIfNewer && (latest(context)?.atMillis ?: 0) >= latest.atMillis) return
     prefs(context).edit()
-      .putInt("latest_mood", latest.mood)
       .putInt("latest_energy", latest.energy)
-      .remove("latest_fatigue")
+      // Left by builds that also asked for mood, or for mental fatigue.
+      .remove("latest_mood").remove("latest_fatigue").remove("sel_mood").remove("sel_energy").remove("sel_fatigue")
       .putLong("latest_at", latest.atMillis)
       .apply()
   }
@@ -189,7 +184,7 @@ internal object WidgetStore {
         } else {
           // Queue entries written before activity logging existed were always check-ins, and
           // recorded mental fatigue, the reverse of energy.
-          checkIn(o.getString("id"), o.getInt("mood"), 6 - o.getInt("fatigue"), o.getLong("at"))
+          checkIn(o.getString("id"), 6 - o.getInt("fatigue"), o.getLong("at"))
         }
       }
     }.getOrDefault(emptyList())

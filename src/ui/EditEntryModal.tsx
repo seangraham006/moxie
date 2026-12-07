@@ -5,6 +5,7 @@ import { ActivityLog, ActivityType, CheckIn, Measure, tracking } from '../api/tr
 import { parseInputString, toInputString } from '../lib/dates';
 import { validateValue } from '../lib/validation';
 import { Button, Card, colors, ErrorText, Label, styles } from './common';
+import { EnergyEffect, EnergyEffectInput } from './EnergyEffectInput';
 import { ScaleInput } from './ScaleInput';
 import { UnitPicker } from './UnitPicker';
 
@@ -34,10 +35,13 @@ export function EditEntryModal({
   onSaved: () => void;
 }) {
   const [time, setTime] = useState(toInputString(entry.item.recorded_at));
-  const [mood, setMood] = useState<number | null>(entry.kind === 'checkin' ? entry.item.mood : null);
   const [energy, setEnergy] = useState<number | null>(entry.kind === 'checkin' ? entry.item.energy : null);
   const [text, setText] = useState(entry.kind === 'log' ? String(entry.item.value) : '');
   const [unit, setUnit] = useState(entry.kind === 'log' ? entry.item.unit : '');
+  // Older logs have no answer; it stays unanswered unless one is chosen.
+  const [effect, setEffect] = useState<EnergyEffect | null>(
+    entry.kind === 'log' ? ((entry.item.energy_effect ?? null) as EnergyEffect | null) : null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -50,13 +54,18 @@ export function EditEntryModal({
     try {
       const recorded_at = when.toISOString();
       if (entry.kind === 'checkin') {
-        if (mood === null || energy === null) return setError('Choose both scores');
-        await tracking.updateCheckIn(entry.item.id, { mood, energy, recorded_at });
+        if (energy === null) return setError('Choose an energy score');
+        await tracking.updateCheckIn(entry.item.id, { energy, recorded_at });
       } else {
         if (!entry.measure) return setError('Activity unavailable');
         const parsed = validateValue(entry.measure, unit, text);
         if ('error' in parsed) return setError(parsed.error);
-        await tracking.updateActivityLog(entry.item.id, { value: parsed.value, unit, recorded_at });
+        await tracking.updateActivityLog(entry.item.id, {
+          value: parsed.value,
+          unit,
+          recorded_at,
+          ...(effect === null ? {} : { energy_effect: effect }),
+        });
       }
       onSaved();
     } catch (e) {
@@ -70,10 +79,7 @@ export function EditEntryModal({
     <Sheet onClose={onClose}>
       <Card style={{ backgroundColor: colors.cardSolid }} title={entry.kind === 'checkin' ? 'Edit check-in' : `Edit ${entry.type?.name ?? 'activity'}`}>
         {entry.kind === 'checkin' ? (
-          <>
-            <ScaleInput label="Mood" lowLabel="1 · low" highLabel="5 · great" value={mood} onChange={setMood} color={colors.mood} />
-            <ScaleInput label="Energy" lowLabel="1 · drained" highLabel="5 · energised" value={energy} onChange={setEnergy} color={colors.energy} />
-          </>
+          <ScaleInput label="Energy" lowLabel="1 · drained" highLabel="5 · energised" value={energy} onChange={setEnergy} color={colors.energy} />
         ) : entry.measure?.key === 'intensity' ? (
           <ScaleInput label="Workout intensity" lowLabel="1 · easy" highLabel="5 · maximal" value={text ? Number(text) : null} onChange={(n) => setText(String(n))} />
         ) : entry.measure ? (
@@ -85,6 +91,7 @@ export function EditEntryModal({
             </View>
           </>
         ) : null}
+        {entry.kind === 'log' && <EnergyEffectInput value={effect} onChange={setEffect} />}
         <Label>When (local time)</Label>
         <TextInput style={styles.input} value={time} onChangeText={setTime} autoCapitalize="none" placeholder="YYYY-MM-DD HH:mm" placeholderTextColor={colors.muted} />
         <ErrorText message={error} />

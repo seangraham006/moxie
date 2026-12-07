@@ -8,7 +8,7 @@ The widget picker shows a static picture of each widget, separate from the widge
 
 | Widget | Real widget (Glance) | Picker preview |
 |---|---|---|
-| Check-in | `CheckInContent` in `modules/moxie-widgets/android/src/main/java/expo/modules/moxiewidgets/Widgets.kt` | `modules/moxie-widgets/android/src/main/res/layout/moxie_checkin_preview.xml` |
+| Energy (classes still named CheckIn…) | `CheckInContent` in `modules/moxie-widgets/android/src/main/java/expo/modules/moxiewidgets/Widgets.kt` | `modules/moxie-widgets/android/src/main/res/layout/moxie_checkin_preview.xml` |
 | Activity | `ActivityContent` in the same file | `modules/moxie-widgets/android/src/main/res/layout/moxie_activity_preview.xml` |
 
 **Whenever you change what a widget shows** (labels, rows, buttons, colours, the built-in

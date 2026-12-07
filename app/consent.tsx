@@ -5,7 +5,7 @@ import { useAuth } from '../src/auth/AuthContext';
 import { Button, colors, ErrorText, Reveal } from '../src/ui/common';
 
 /**
- * Shown after sign-in until the user has agreed. Mood, energy and activity logs are health data
+ * Shown after sign-in until the user has agreed. Energy scores and activity logs are health data
  * under GDPR (article 9), which needs explicit, informed consent: an unticked box the user ticks
  * themselves, with what is stored and why in plain words, and a way to say no.
  */
@@ -47,8 +47,8 @@ export default function ConsentScreen() {
             counts as health information, so we need your permission first.
           </Text>
           <View style={{ gap: 6 }}>
-            <Text style={bullet}>• Your mood and energy scores, and when you recorded them</Text>
-            <Text style={bullet}>• The activities you log, such as runs, weights and time spent reading</Text>
+            <Text style={bullet}>• Your energy scores, and when you recorded them</Text>
+            <Text style={bullet}>• The activities you log, such as runs, weights and time spent reading, and whether each raised or lowered your energy</Text>
           </View>
           <Text style={text}>
             It’s used only to show you your own history. It’s never sold, shared for advertising or
@@ -81,7 +81,7 @@ export default function ConsentScreen() {
               {ticked && <Text style={{ color: colors.ink, fontWeight: '900', fontSize: 15 }}>✓</Text>}
             </View>
             <Text style={{ ...text, flex: 1, fontWeight: '600' }}>
-              I agree to Moxie storing my mood, energy and activity data as described above.
+              I agree to Moxie storing my energy and activity data as described above.
             </Text>
           </Pressable>
 

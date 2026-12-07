@@ -297,3 +297,27 @@ def test_export_contains_only_the_users_own_data(client, alice, bob):
     # No secrets: neither password nor token hashes.
     text = str(data)
     assert "argon2" not in text and "token_hash" not in text and "password_hash" not in text
+
+
+def test_check_ins_are_energy_only(client, alice):
+    created = client.post("/check-ins", json={"energy": 4}, headers=alice)
+    assert created.status_code == 201
+    assert created.json()["mood"] is None and created.json()["energy"] == 4
+    # Widgets on older builds still send a mood, which is still accepted.
+    assert client.post("/check-ins", json={"mood": 2, "energy": 3}, headers=alice).json()["mood"] == 2
+    assert client.post("/check-ins", json={}, headers=alice).status_code == 422
+
+
+def test_activity_energy_effect(client, alice):
+    log = client.post("/activity-logs", json={"activity_type_id": str(RUNNING), "value": 5, "energy_effect": 1}, headers=alice)
+    assert log.status_code == 201 and log.json()["energy_effect"] == 1
+    edited = client.patch(f"/activity-logs/{log.json()['id']}", json={"energy_effect": -1}, headers=alice)
+    assert edited.json()["energy_effect"] == -1
+    # Older widgets don't send it.
+    legacy = client.post("/activity-logs", json={"activity_type_id": str(READING), "value": 30}, headers=alice)
+    assert legacy.status_code == 201 and legacy.json()["energy_effect"] is None
+    for bad in (2, -2, "up"):
+        body = {"activity_type_id": str(RUNNING), "value": 5, "energy_effect": bad}
+        assert client.post("/activity-logs", json=body, headers=alice).status_code == 422
+    export = client.get("/auth/me/export", headers=alice).json()
+    assert sorted(str(l["energy_effect"]) for l in export["activity_logs"]) == ["-1", "None"]

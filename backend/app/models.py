@@ -63,8 +63,10 @@ class CheckIn(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     # Client-generated id that makes retries (e.g. from a widget queue) idempotent.
     client_id: Mapped[uuid.UUID | None] = mapped_column(default=None)
-    mood: Mapped[int] = mapped_column(SmallInteger)
-    # 1 = drained, 5 = full of energy (like mood, higher is better).
+    # Retired: check-ins track energy only now. Kept for older entries and for widgets on
+    # older builds, which still send it.
+    mood: Mapped[int | None] = mapped_column(SmallInteger, default=None)
+    # 1 = drained, 5 = full of energy.
     energy: Mapped[int] = mapped_column(SmallInteger)
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
@@ -91,6 +93,7 @@ class ActivityLog(Base):
     __table_args__ = (
         UniqueConstraint("user_id", "client_id", name="uq_activity_logs_client"),
         Index("ix_activity_logs_user_recorded", "user_id", "recorded_at"),
+        CheckConstraint("energy_effect BETWEEN -1 AND 1", name="ck_activity_logs_energy_effect"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -102,6 +105,9 @@ class ActivityLog(Base):
     value: Mapped[float] = mapped_column(Float)
     unit: Mapped[str] = mapped_column(String(10))
     normalised_value: Mapped[float] = mapped_column(Float)
+    # How the activity changed the user's energy: -1 lowered it, 0 no difference, 1 raised it.
+    # Null for logs made before this was asked, or by widgets on older builds.
+    energy_effect: Mapped[int | None] = mapped_column(SmallInteger, default=None)
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 

@@ -3,6 +3,7 @@ import { getHeaderTitle, Header } from 'expo-router/react-navigation';
 import { ReactNode, useEffect } from 'react';
 import { AppState, View } from 'react-native';
 import { MoxieWidgets } from '../../modules/moxie-widgets';
+import { repairWidgets } from '../../src/widgets/link';
 import { tracking } from '../../src/api/tracking';
 import { TrackingProvider, useTracking } from '../../src/data/TrackingContext';
 import { colors } from '../../src/ui/common';
@@ -23,7 +24,7 @@ function Scene({ children }: { children: ReactNode }) {
 
 /**
  * On launch and whenever Moxie returns to the foreground (on the web: the tab becomes visible):
- * uploads anything the widgets queued offline, shows the newest check-in on the widget (it may
+ * replaces the widgets' key if it was lost, uploads anything they queued offline, shows the newest check-in on the widget (it may
  * have been made on the web), then tells open screens to reload, since entries may have been
  * added from a widget or another device in the meantime.
  */
@@ -32,11 +33,10 @@ function ForegroundSync() {
   useEffect(() => {
     const sync = async (returning: boolean) => {
       if (MoxieWidgets.available) {
+        await repairWidgets().catch(() => {});
         await MoxieWidgets.flush().catch(() => {});
         const latest = await tracking.latestCheckIn().catch(() => null);
-        if (latest) {
-          MoxieWidgets.setLatest(latest.mood, latest.energy, Date.parse(latest.recorded_at));
-        }
+        if (latest) MoxieWidgets.setLatest(latest.energy, Date.parse(latest.recorded_at));
       }
       // Screens load their own data on first open, so only a return needs a reload.
       if (returning) entriesChanged();

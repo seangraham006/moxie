@@ -23,6 +23,9 @@ class MoxieWidgetsModule : Module() {
 
     Function("tokenId") { WidgetStore.config(context)?.tokenId }
 
+    // True from enabling until disabling or signing out, even if the key was since rejected.
+    Function("wanted") { WidgetStore.wanted(context) }
+
     Function("configure") { apiUrl: String, tokenId: String, token: String ->
       WidgetStore.saveConfig(context, apiUrl, tokenId, token)
       WidgetStore.setStatus(context, null)
@@ -35,9 +38,9 @@ class MoxieWidgetsModule : Module() {
       refresh()
     }
 
-    // Keeps the "latest" line in step with check-ins made inside the app.
-    Function("setLatest") { mood: Int, energy: Int, atMillis: Double ->
-      WidgetStore.setLatest(context, WidgetStore.Latest(mood, energy, atMillis.toLong()), onlyIfNewer = true)
+    // Keeps the energy widget's latest score in step with check-ins made inside the app.
+    Function("setLatest") { energy: Int, atMillis: Double ->
+      WidgetStore.setLatest(context, WidgetStore.Latest(energy, atMillis.toLong()), onlyIfNewer = true)
       refresh()
     }
 

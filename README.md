@@ -1,6 +1,6 @@
 # Moxie
 
-Track mood, energy and habits from an Android home-screen widget, and review,
+Track energy, and how your habits affect it, from an Android home-screen widget, and review,
 edit and chart everything in the app or on the web.
 
 - **Android app + web app** from one Expo Router / React Native codebase (`app/`, `src/`).
@@ -12,10 +12,10 @@ edit and chart everything in the app or on the web.
 
 | Where | Feature |
 |---|---|
-| Check-in widget | Tap mood 1–5 and energy 1–5 (5 is best for both), then Save. As often as you like; each entry is timestamped. |
-| Activity widget | Pick Running (km/mi), Weights (intensity 1–5), Reading or Gaming (time, 15-min steps), set the amount, Save. |
-| App / web: Log | The same check-in and activity entry, including your own activities. |
-| App / web: History | Mood & energy chart, per-activity charts, a "compare everything" chart (each series scaled to its own maximum), and a list of entries you can edit or delete. Ranges: 7 / 30 / 90 / 365 days. |
+| Energy widget (4×1) | Tap your energy 1–5 (5 is best) and it's saved. As often as you like; each entry is timestamped. |
+| Activity widget | Pick Running (km/mi), Weights (intensity 1–5), Reading or Gaming (time, 15-min steps), set the amount, then save by tapping how it changed your energy (less / no change / more). |
+| App / web: Log | The same energy check-in and activity entry (which also asks how it changed your energy), including your own activities. |
+| App / web: History | Energy chart, per-activity charts, a "compare everything" chart (each series scaled to its own maximum), and a list of entries you can edit or delete. Ranges: 7 / 30 / 90 / 365 days. |
 | App / web: Activities | Add, rename and delete your own activities, choosing a measurement: distance, time spent, intensity 1–5, count / reps, weight, volume or energy. |
 
 Every value is stored as entered (value + unit) **and** normalised to the measurement's
@@ -72,7 +72,7 @@ npx expo run:android
 
 Set `EXPO_PUBLIC_API_URL` to point at the API (the Android emulator defaults to
 `http://10.0.2.2:8000`). Sign in, go to **Settings → Enable widgets**, then long-press the home
-screen and add **Moxie check-in** and **Moxie activity**.
+screen and add **Moxie energy** and **Moxie activity**.
 
 ## Releasing
 

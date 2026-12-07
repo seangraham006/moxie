@@ -1,5 +1,7 @@
 package expo.modules.moxiewidgets
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
@@ -13,6 +15,7 @@ import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.ActionCallback
@@ -20,7 +23,6 @@ import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.updateAll
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -51,26 +53,59 @@ private val ENERGY = Color(0xFFFF8A4C)
 private val CELL = Color(0xFF252B63)
 private val INK = Color(0xFF0A0D2E)
 
-private val KIND = ActionParameters.Key<String>("kind")
 private val VALUE = ActionParameters.Key<Int>("value")
 
-/** Redraws every Moxie widget, re-reading the store. Call after changing anything they show. */
+private val WIDGETS: List<Pair<Class<out GlanceAppWidgetReceiver>, () -> GlanceAppWidget>> = listOf(
+  CheckInWidgetReceiver::class.java to { CheckInWidget() },
+  ActivityWidgetReceiver::class.java to { ActivityWidget() },
+)
+
+/**
+ * Redraws every Moxie widget, re-reading the store. Call after changing anything they show.
+ *
+ * Looks the widgets up by receiver (as the launcher knows them) and draws each with its own kind,
+ * rather than Glance's updateAll(), which finds them by widget class name and so once drew the
+ * check-in layout into the activity widget.
+ */
 internal suspend fun refreshAllWidgets(context: Context) {
   WidgetStore.revision.update { it + 1 }
-  CheckInWidget().updateAll(context)
-  ActivityWidget().updateAll(context)
+  val launcher = AppWidgetManager.getInstance(context)
+  val glance = GlanceAppWidgetManager(context)
+  for ((receiver, widget) in WIDGETS) {
+    for (id in launcher.getAppWidgetIds(ComponentName(context, receiver))) {
+      runCatching { widget().update(context, glance.getGlanceIdBy(id)) }
+    }
+  }
 }
 
 private fun appIntent(context: Context): Intent =
   context.packageManager.getLaunchIntentForPackage(context.packageName) ?: Intent()
 
-private fun latestText(latest: WidgetStore.Latest): String {
-  val sameDay = SimpleDateFormat("yyyyMMdd", Locale.US).let { it.format(Date(latest.atMillis)) == it.format(Date()) }
-  val time = SimpleDateFormat(if (sameDay) "HH:mm" else "d MMM HH:mm", Locale.getDefault()).format(Date(latest.atMillis))
-  val stale = System.currentTimeMillis() - latest.atMillis > 24 * 60 * 60 * 1000
-  return "Latest: mood ${latest.mood} · energy ${latest.energy} · $time" + if (stale) " (old)" else ""
+private fun clock(millis: Long): String {
+  val sameDay = SimpleDateFormat("yyyyMMdd", Locale.US).let { it.format(Date(millis)) == it.format(Date()) }
+  return SimpleDateFormat(if (sameDay) "HH:mm" else "d MMM", Locale.getDefault()).format(Date(millis))
 }
 
+@Composable
+private fun NotEnabled(context: Context, title: String, status: String?) {
+  Column(
+    modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity(appIntent(context))),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalAlignment = Alignment.CenterHorizontally,
+  ) {
+    Text(title, style = TextStyle(color = ColorProvider(TEXT), fontWeight = FontWeight.Bold, fontSize = 13.sp), maxLines = 1)
+    Text(
+      status ?: "Open Moxie > Settings and enable widgets",
+      style = TextStyle(color = ColorProvider(MUTED), fontSize = 11.sp),
+      maxLines = 2,
+    )
+  }
+}
+
+/**
+ * The energy widget (class names kept from when it was the mood and energy "check-in" widget, so
+ * widgets already on home screens carry on). One slim row: tap a score and it's saved.
+ */
 class CheckInWidget : GlanceAppWidget() {
   override val sizeMode = SizeMode.Exact
 
@@ -84,101 +119,58 @@ private fun CheckInContent(context: Context) {
   // Reading the revision makes this recompose, and so re-read the store, whenever it changes.
   WidgetStore.revision.collectAsState().value
   val configured = WidgetStore.config(context) != null
-  val (mood, energy) = WidgetStore.selection(context)
   val latest = WidgetStore.latest(context)
   val status = WidgetStore.status(context)
 
-  Column(
-    modifier = GlanceModifier.fillMaxSize().background(ColorProvider(CARD)).cornerRadius(20.dp).padding(10.dp),
+  Row(
+    modifier = GlanceModifier.fillMaxSize().background(ColorProvider(CARD)).cornerRadius(20.dp).padding(horizontal = 10.dp, vertical = 6.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     if (!configured) {
-      Column(
-        modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity(appIntent(context))),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalAlignment = Alignment.CenterHorizontally,
-      ) {
-        Text("Moxie check-in", style = TextStyle(color = ColorProvider(TEXT), fontWeight = FontWeight.Bold, fontSize = 14.sp))
-        Text(
-          status ?: "Open Moxie > Settings and enable widgets",
-          style = TextStyle(color = ColorProvider(MUTED), fontSize = 12.sp),
-        )
-      }
-      return@Column
+      NotEnabled(context, "Moxie energy", status)
+      return@Row
     }
-
-    ScoreRow("Mood", "mood", mood, PRIMARY)
-    ScoreRow("Energy", "energy", energy, ENERGY)
-    Row(modifier = GlanceModifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-      Column(modifier = GlanceModifier.defaultWeight()) {
-        Text(
-          status ?: "Tap a score for each, then Save",
-          style = TextStyle(color = ColorProvider(if (status?.startsWith("Saved") == true) PRIMARY else MUTED), fontSize = 11.sp, fontWeight = FontWeight.Medium),
-          maxLines = 1,
-        )
-        if (latest != null) {
-          Text(latestText(latest), style = TextStyle(color = ColorProvider(MUTED), fontSize = 11.sp), maxLines = 1)
-        }
-      }
-      Box(
-        modifier = GlanceModifier.height(34.dp).width(72.dp).background(ColorProvider(PRIMARY)).cornerRadius(10.dp)
-          .clickable(actionRunCallback<SaveCallback>()),
-        contentAlignment = Alignment.Center,
-      ) {
-        Text("Save", style = TextStyle(color = ColorProvider(INK), fontWeight = FontWeight.Bold, fontSize = 14.sp))
-      }
+    Column(
+      modifier = GlanceModifier.width(64.dp).clickable(actionStartActivity(appIntent(context))),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text("Energy", style = TextStyle(color = ColorProvider(TEXT), fontWeight = FontWeight.Bold, fontSize = 13.sp), maxLines = 1)
+      Text(
+        when {
+          status != null -> status
+          latest != null -> clock(latest.atMillis)
+          else -> "Tap 1–5"
+        },
+        style = TextStyle(color = ColorProvider(if (status?.startsWith("Saved") == true) PRIMARY else MUTED), fontSize = 11.sp),
+        maxLines = 1,
+      )
     }
-  }
-}
-
-@Composable
-private fun ScoreRow(label: String, kind: String, selected: Int?, color: Color) {
-  Row(modifier = GlanceModifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-    Text(label, modifier = GlanceModifier.width(54.dp), style = TextStyle(color = ColorProvider(TEXT), fontWeight = FontWeight.Medium, fontSize = 12.sp))
     for (n in 1..5) {
-      val on = selected == n
-      Box(modifier = GlanceModifier.defaultWeight().padding(horizontal = 2.dp)) {
+      // Highlights the latest score, so a tap is visibly recorded.
+      val on = latest?.energy == n
+      Box(modifier = GlanceModifier.defaultWeight().fillMaxHeight().padding(2.dp)) {
         Box(
-          modifier = GlanceModifier.fillMaxWidth().height(34.dp)
-            .background(ColorProvider(if (on) color else CELL)).cornerRadius(8.dp)
-            .clickable(actionRunCallback<SelectCallback>(actionParametersOf(KIND to kind, VALUE to n))),
+          modifier = GlanceModifier.fillMaxSize().background(ColorProvider(if (on) ENERGY else CELL)).cornerRadius(10.dp)
+            .clickable(actionRunCallback<EnergyCallback>(actionParametersOf(VALUE to n))),
           contentAlignment = Alignment.Center,
         ) {
-          Text("$n", style = TextStyle(color = ColorProvider(if (on) INK else TEXT), fontWeight = FontWeight.Bold, fontSize = 15.sp))
+          Text("$n", style = TextStyle(color = ColorProvider(if (on) INK else TEXT), fontWeight = FontWeight.Bold, fontSize = 16.sp))
         }
       }
     }
   }
 }
 
-class SelectCallback : ActionCallback {
+/** Saves an energy check-in. Must return quickly (Android kills a slow broadcast); WorkManager uploads it. */
+class EnergyCallback : ActionCallback {
   override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-    val kind = parameters[KIND] ?: return
-    val value = parameters[VALUE] ?: return
-    if (value !in 1..5) return
-    WidgetStore.select(context, kind, value)
-    WidgetStore.setStatus(context, null)
-    refreshAllWidgets(context)
-  }
-}
-
-class SaveCallback : ActionCallback {
-  // Must return quickly: Android kills a broadcast that takes about 10s. The upload runs in WorkManager.
-  override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-    val (mood, energy) = WidgetStore.selection(context)
-    if (mood == null || energy == null) {
-      WidgetStore.setStatus(context, "Pick both scores first")
-      refreshAllWidgets(context)
-      return
-    }
+    val energy = parameters[VALUE]?.takeIf { it in 1..5 } ?: return
+    if (WidgetStore.config(context) == null) return
     val now = System.currentTimeMillis()
-    WidgetStore.enqueue(context, WidgetStore.checkIn(UUID.randomUUID().toString(), mood, energy, now))
-    WidgetStore.setLatest(context, WidgetStore.Latest(mood, energy, now))
-    WidgetStore.clearSelection(context)
-    if (WidgetStore.config(context) != null) {
-      WidgetStore.setStatus(context, "Saved$SYNCING")
-      FlushWorker.schedule(context)
-    }
+    WidgetStore.enqueue(context, WidgetStore.checkIn(UUID.randomUUID().toString(), energy, now))
+    WidgetStore.setLatest(context, WidgetStore.Latest(energy, now))
+    WidgetStore.setStatus(context, "Saved$SYNCING")
+    FlushWorker.schedule(context)
     refreshAllWidgets(context)
   }
 }
@@ -253,17 +245,7 @@ private fun ActivityContent(context: Context) {
 
   Column(modifier = GlanceModifier.fillMaxSize().background(ColorProvider(CARD)).cornerRadius(20.dp).padding(8.dp)) {
     if (!configured) {
-      Column(
-        modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity(appIntent(context))),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalAlignment = Alignment.CenterHorizontally,
-      ) {
-        Text("Moxie activity", style = TextStyle(color = ColorProvider(TEXT), fontWeight = FontWeight.Bold, fontSize = 14.sp))
-        Text(
-          status ?: "Open Moxie > Settings and enable widgets",
-          style = TextStyle(color = ColorProvider(MUTED), fontSize = 12.sp),
-        )
-      }
+      NotEnabled(context, "Moxie activity", status)
       return@Column
     }
 
@@ -320,23 +302,31 @@ private fun ActivityContent(context: Context) {
       }
     }
 
-    Row(modifier = GlanceModifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-      Text(
-        status ?: "Pick an activity, set the amount, Save",
-        modifier = GlanceModifier.defaultWeight().clickable(actionStartActivity(appIntent(context))),
-        style = TextStyle(color = ColorProvider(if (status?.startsWith("Saved") == true) PRIMARY else MUTED), fontSize = 11.sp, fontWeight = FontWeight.Medium),
-        maxLines = 2,
-      )
-      Box(
-        modifier = GlanceModifier.height(34.dp).width(72.dp).background(ColorProvider(PRIMARY)).cornerRadius(10.dp)
-          .clickable(actionRunCallback<ActivityCallback>(actionParametersOf(OP to "save", ARG to 0))),
-        contentAlignment = Alignment.Center,
-      ) {
-        Text("Save", style = TextStyle(color = ColorProvider(INK), fontWeight = FontWeight.Bold, fontSize = 14.sp))
+    Text(
+      status ?: "Then tap how it changed your energy to save",
+      modifier = GlanceModifier.fillMaxWidth().padding(top = 3.dp, start = 2.dp).clickable(actionStartActivity(appIntent(context))),
+      style = TextStyle(color = ColorProvider(if (status?.startsWith("Saved") == true) PRIMARY else MUTED), fontSize = 11.sp, fontWeight = FontWeight.Medium),
+      maxLines = 1,
+    )
+    // Saving needs the activity's effect on energy, so each of these saves with its answer.
+    Row(modifier = GlanceModifier.fillMaxWidth().padding(top = 3.dp)) {
+      for ((effect, label) in EFFECTS) {
+        Box(modifier = GlanceModifier.defaultWeight().padding(horizontal = 2.dp)) {
+          Box(
+            modifier = GlanceModifier.fillMaxWidth().height(34.dp).background(ColorProvider(PRIMARY)).cornerRadius(10.dp)
+              .clickable(actionRunCallback<ActivityCallback>(actionParametersOf(OP to "save", ARG to effect))),
+            contentAlignment = Alignment.Center,
+          ) {
+            Text(label, style = TextStyle(color = ColorProvider(INK), fontWeight = FontWeight.Bold, fontSize = 12.sp), maxLines = 1)
+          }
+        }
       }
     }
   }
 }
+
+/** The activity's effect on energy (-1, 0, 1), with the save button's label. */
+private val EFFECTS = listOf(-1 to "↓ Less energy", 0 to "No change", 1 to "↑ More energy")
 
 @Composable
 private fun StepButton(label: String, direction: Int) {
@@ -374,10 +364,12 @@ class ActivityCallback : ActionCallback {
         WidgetStore.setActivityDraft(context, draft.copy(value = value, unit = next))
       }
       "save" -> {
+        if (arg !in -1..1 || WidgetStore.config(context) == null) return
         val now = System.currentTimeMillis()
-        WidgetStore.enqueue(context, WidgetStore.activityLog(UUID.randomUUID().toString(), activity.typeId, value, unit, now))
+        WidgetStore.enqueue(context, WidgetStore.activityLog(UUID.randomUUID().toString(), activity.typeId, value, unit, arg, now))
         val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(now))
-        WidgetStore.setActivityStatus(context, "Saved ${activity.label} ${formatValue(activity, value, unit)} at $time$SYNCING")
+        val effect = when (arg) { 1 -> "energy ↑"; -1 -> "energy ↓"; else -> "energy same" }
+        WidgetStore.setActivityStatus(context, "Saved ${activity.label} ${formatValue(activity, value, unit)} · $effect · $time$SYNCING")
         FlushWorker.schedule(context)
       }
     }

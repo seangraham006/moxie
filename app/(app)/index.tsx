@@ -7,6 +7,7 @@ import { tracking } from '../../src/api/tracking';
 import { useTracking } from '../../src/data/TrackingContext';
 import { validateValue } from '../../src/lib/validation';
 import { Button, Card, colors, ErrorText, Label, SavedText, styles } from '../../src/ui/common';
+import { describeEffect, EnergyEffect, EnergyEffectInput } from '../../src/ui/EnergyEffectInput';
 import { ScaleInput } from '../../src/ui/ScaleInput';
 import { Select } from '../../src/ui/Select';
 import { UnitPicker } from '../../src/ui/UnitPicker';
@@ -14,21 +15,19 @@ import { UnitPicker } from '../../src/ui/UnitPicker';
 const clock = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 function CheckInCard() {
-  const [mood, setMood] = useState<number | null>(null);
   const [energy, setEnergy] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
 
   async function save() {
-    if (mood === null || energy === null) return setError('Choose a mood and an energy score');
+    if (energy === null) return setError('Choose an energy score');
     setBusy(true);
     setError(null);
     try {
-      await tracking.addCheckIn({ mood, energy });
-      MoxieWidgets.setLatest(mood, energy, Date.now());
-      setSaved(`Saved at ${clock()} · mood ${mood}, energy ${energy}`);
-      setMood(null);
+      await tracking.addCheckIn({ energy });
+      MoxieWidgets.setLatest(energy, Date.now());
+      setSaved(`Saved at ${clock()} · energy ${energy}`);
       setEnergy(null);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Could not save');
@@ -38,8 +37,7 @@ function CheckInCard() {
   }
 
   return (
-    <Card title="How are you feeling?" accent={colors.mood}>
-      <ScaleInput label="Mood" lowLabel="1 · low" highLabel="5 · great" value={mood} onChange={setMood} color={colors.mood} />
+    <Card title="How’s your energy?" accent={colors.energy}>
       <ScaleInput label="Energy" lowLabel="1 · drained" highLabel="5 · energised" value={energy} onChange={setEnergy} color={colors.energy} />
       <ErrorText message={error} />
       <SavedText message={saved} />
@@ -54,6 +52,7 @@ function ActivityCard() {
   const [typeId, setTypeId] = useState<string | null>(null);
   const [unit, setUnit] = useState('');
   const [text, setText] = useState('');
+  const [effect, setEffect] = useState<EnergyEffect | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -84,12 +83,14 @@ function ActivityCard() {
     if (!type || !measure) return;
     const parsed = validateValue(measure, unit, text);
     if ('error' in parsed) return setError(parsed.error);
+    if (effect === null) return setError('Choose how it changed your energy');
     setBusy(true);
     setError(null);
     try {
-      await tracking.addActivityLog({ activity_type_id: type.id, value: parsed.value, unit });
-      setSaved(`Saved at ${clock()} · ${type.name} ${parsed.value}${unit === 'scale' ? '' : ' ' + unit}`);
+      await tracking.addActivityLog({ activity_type_id: type.id, value: parsed.value, unit, energy_effect: effect });
+      setSaved(`Saved at ${clock()} · ${type.name} ${parsed.value}${unit === 'scale' ? '' : ' ' + unit} · ${describeEffect(effect)}`);
       setText('');
+      setEffect(null);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Could not save');
     } finally {
@@ -136,6 +137,7 @@ function ActivityCard() {
               </View>
             </>
           ) : null}
+          <EnergyEffectInput value={effect} onChange={setEffect} />
           <ErrorText message={error} />
           <SavedText message={saved} />
           <Button title="Save activity" onPress={save} busy={busy} disabled={!type} />

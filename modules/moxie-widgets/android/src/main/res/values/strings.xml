@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="moxie_checkin_widget_label">Moxie check-in</string>
-  <string name="moxie_checkin_widget_description">Record your mood and energy (1–5) without opening the app.</string>
+  <!-- The "checkin" names are kept from when this widget recorded mood too. -->
+  <string name="moxie_checkin_widget_label">Moxie energy</string>
+  <string name="moxie_checkin_widget_description">A slim row: tap your energy (1–5) and it\'s saved, without opening the app.</string>
   <string name="moxie_activity_widget_label">Moxie activity</string>
-  <string name="moxie_activity_widget_description">Log running (km/mi), weights (intensity 1–5), reading or gaming (time) without opening the app.</string>
+  <string name="moxie_activity_widget_description">Log running, weights, reading or gaming, and whether it raised or lowered your energy, without opening the app.</string>
 </resources>

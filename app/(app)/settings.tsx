@@ -1,5 +1,6 @@
 import * as Updates from 'expo-updates';
-import { useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { MoxieWidgets } from '../../modules/moxie-widgets';
 import { PRIVACY_URL } from '../../src/api/client';
@@ -9,7 +10,12 @@ import { disableWidgets, enableWidgets } from '../../src/widgets/link';
 import { Button, Card, colors, ErrorText, styles } from '../../src/ui/common';
 
 function WidgetsCard() {
-  const [enabled, setEnabled] = useState(MoxieWidgets.isConfigured());
+  // "Wanted" rather than the key itself: if the key was lost, the app is replacing it (see
+  // repairWidgets), and the setting shouldn't look switched off meanwhile.
+  const isOn = () => MoxieWidgets.wanted() || MoxieWidgets.isConfigured();
+  const [enabled, setEnabled] = useState(isOn);
+  // Tabs stay mounted, so re-read whenever Settings is shown.
+  useFocusEffect(useCallback(() => setEnabled(isOn()), []));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -19,7 +25,7 @@ function WidgetsCard() {
     try {
       if (enabled) await disableWidgets();
       else await enableWidgets();
-      setEnabled(MoxieWidgets.isConfigured());
+      setEnabled(isOn());
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong');
     } finally {
@@ -30,7 +36,7 @@ function WidgetsCard() {
   return (
     <Card title="Home-screen widgets" delay={120} accent={colors.series[2]}>
       <Text style={{ fontSize: 15, color: colors.muted, lineHeight: 22 }}>
-        Add the “Moxie check-in” and “Moxie activity” widgets from your launcher’s widget picker.
+        Add the “Moxie energy” and “Moxie activity” widgets from your launcher’s widget picker.
         Enabling them gives the widgets their own key, which can only add new check-ins and
         activity entries (never read your data) and can be switched off here at any time.
       </Text>

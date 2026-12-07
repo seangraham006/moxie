@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { ActivityLog, CheckIn, tracking } from '../../src/api/tracking';
+import { describeEffect } from '../../src/ui/EnergyEffectInput';
 import { useTracking } from '../../src/data/TrackingContext';
 import { confirmAction } from '../../src/lib/confirm';
 import { formatDateTime, formatNumber } from '../../src/lib/dates';
@@ -56,14 +57,11 @@ export default function HistoryScreen() {
     setLoading(true);
   }, [range]);
 
-  const moodSeries: Series[] = useMemo(() => {
-    const sorted = [...checkIns].sort((a, b) => +new Date(a.recorded_at) - +new Date(b.recorded_at));
-    const pts = (pick: (c: CheckIn) => number): Point[] =>
-      sorted.map((c) => ({ t: +new Date(c.recorded_at), v: pick(c) }));
-    return [
-      { id: 'mood', name: 'Mood', color: colors.mood, points: pts((c) => c.mood) },
-      { id: 'energy', name: 'Energy', color: colors.energy, points: pts((c) => c.energy) },
-    ];
+  const energySeries: Series[] = useMemo(() => {
+    const points: Point[] = [...checkIns]
+      .sort((a, b) => +new Date(a.recorded_at) - +new Date(b.recorded_at))
+      .map((c) => ({ t: +new Date(c.recorded_at), v: c.energy }));
+    return [{ id: 'energy', name: 'Energy', color: colors.energy, points }];
   }, [checkIns]);
 
   const activityChart = useMemo(() => {
@@ -88,7 +86,7 @@ export default function HistoryScreen() {
 
     const series: Series[] = [];
     const meanDaily = (s: Series): Series => ({ ...s, points: scalePoints(dailyAggregate(s.points, 'mean'), 5) });
-    series.push(...moodSeries.map(meanDaily));
+    series.push(...energySeries.map(meanDaily));
     types.forEach((type, i) => {
       const points = perType(type.id);
       if (!points.length) return;
@@ -102,10 +100,10 @@ export default function HistoryScreen() {
     });
     return {
       series: series.filter((s) => s.points.length),
-      yLabel: 'Each line scaled to its own maximum (mood, energy and intensity out of 5)',
+      yLabel: 'Each line scaled to its own maximum (energy and intensity out of 5)',
       percent: true,
     };
-  }, [chartActivity, logs, types, moodSeries, measureFor]);
+  }, [chartActivity, logs, types, energySeries, measureFor]);
 
   const entries: Entry[] = useMemo(() => {
     const items: Entry[] = [
@@ -130,10 +128,11 @@ export default function HistoryScreen() {
     }
   }
 
-  const describe = (entry: Entry) =>
-    entry.kind === 'checkin'
-      ? `Check-in · mood ${entry.item.mood}, energy ${entry.item.energy}`
-      : `${entry.type?.name ?? 'Activity'} · ${formatNumber(entry.item.value)}${entry.item.unit === 'scale' ? ' / 5' : ' ' + entry.item.unit}`;
+  const describe = (entry: Entry) => {
+    if (entry.kind === 'checkin') return `Energy ${entry.item.energy}`;
+    const effect = describeEffect(entry.item.energy_effect);
+    return `${entry.type?.name ?? 'Activity'} · ${formatNumber(entry.item.value)}${entry.item.unit === 'scale' ? ' / 5' : ' ' + entry.item.unit}${effect ? ' · ' + effect : ''}`;
+  };
 
   return (
     <ScrollView contentContainerStyle={styles.screen}>
@@ -141,8 +140,8 @@ export default function HistoryScreen() {
         <Select value={range} options={RANGES} onChange={setRange} />
         <ErrorText message={error} />
 
-        <Card title="Mood & energy" accent={colors.mood}>
-          <LineChart series={moodSeries} yMin={1} yMax={5} yLabel="Score (1–5), every check-in" />
+        <Card title="Energy" accent={colors.energy}>
+          <LineChart series={energySeries} yMin={1} yMax={5} yLabel="Score (1–5), every check-in" />
         </Card>
 
         <Card title="Activity" delay={120} accent={colors.series[0]}>

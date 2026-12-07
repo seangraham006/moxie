@@ -195,6 +195,7 @@ def create_log(
         value=body.value,
         unit=unit,
         normalised_value=normalised,
+        energy_effect=body.energy_effect,
         recorded_at=body.recorded_at or datetime.now(timezone.utc),
     )
     db.add(item)
@@ -239,6 +240,8 @@ def update_log(
     item.value, item.unit = value, unit
     if body.recorded_at is not None:
         item.recorded_at = body.recorded_at
+    if body.energy_effect is not None:
+        item.energy_effect = body.energy_effect
     db.commit()
     return item
 
