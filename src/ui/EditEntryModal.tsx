@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { ApiError } from '../api/client';
 import { ActivityLog, ActivityType, CheckIn, Measure, tracking } from '../api/tracking';
+import { confirmAction } from '../lib/confirm';
 import { parseInputString, toInputString } from '../lib/dates';
 import { validateValue } from '../lib/validation';
 import { Button, Card, colors, ErrorText, Label, styles } from './common';
@@ -29,10 +30,12 @@ export function EditEntryModal({
   entry,
   onClose,
   onSaved,
+  onDeleted,
 }: {
   entry: Entry;
   onClose: () => void;
   onSaved: () => void;
+  onDeleted: () => void;
 }) {
   const [time, setTime] = useState(toInputString(entry.item.recorded_at));
   const [energy, setEnergy] = useState<number | null>(entry.kind === 'checkin' ? entry.item.energy : null);
@@ -75,6 +78,22 @@ export function EditEntryModal({
     }
   }
 
+  async function remove() {
+    const what = entry.kind === 'checkin' ? 'this check-in' : `this ${entry.type?.name ?? 'activity'} entry`;
+    if (!(await confirmAction('Delete entry?', `Permanently delete ${what}?`))) return;
+    setBusy(true);
+    setError(null);
+    try {
+      if (entry.kind === 'checkin') await tracking.deleteCheckIn(entry.item.id);
+      else await tracking.deleteActivityLog(entry.item.id);
+      onDeleted();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Could not delete');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <Sheet onClose={onClose}>
       <Card style={{ backgroundColor: colors.cardSolid }} title={entry.kind === 'checkin' ? 'Edit check-in' : `Edit ${entry.type?.name ?? 'activity'}`}>
@@ -95,7 +114,10 @@ export function EditEntryModal({
         <Label>When (local time)</Label>
         <TextInput style={styles.input} value={time} onChangeText={setTime} autoCapitalize="none" placeholder="YYYY-MM-DD HH:mm" placeholderTextColor={colors.muted} />
         <ErrorText message={error} />
-        <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'flex-end' }}>
+        <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+          <View style={{ flex: 1, alignItems: 'flex-start' }}>
+            <Button title="Delete" variant="danger" onPress={remove} />
+          </View>
           <Pressable onPress={onClose} accessibilityRole="button" style={{ justifyContent: 'center', paddingHorizontal: 8 }}>
             <Text style={{ color: colors.muted, fontSize: 16 }}>Cancel</Text>
           </Pressable>
