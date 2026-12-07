@@ -67,7 +67,8 @@ export function EntryList({
       ) : entries.length === 0 ? (
         <Text style={s.muted}>Nothing logged in this period.</Text>
       ) : (
-        visible.map((entry) => {
+        <View>
+        {visible.map((entry) => {
           const day = startOfDay(new Date(entry.item.recorded_at)).getTime();
           const heading = day !== lastDay;
           lastDay = day;
@@ -91,7 +92,8 @@ export function EntryList({
               </Pressable>
             </View>
           );
-        })
+        })}
+        </View>
       )}
       {!loading && entries.length > shown && (
         <Button title={`Show more (${entries.length - shown} left)`} variant="secondary" onPress={() => setShown(shown + PAGE)} />
