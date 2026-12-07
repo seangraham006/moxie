@@ -36,8 +36,8 @@ class MoxieWidgetsModule : Module() {
     }
 
     // Keeps the "latest" line in step with check-ins made inside the app.
-    Function("setLatest") { mood: Int, fatigue: Int, atMillis: Double ->
-      WidgetStore.setLatest(context, WidgetStore.Latest(mood, fatigue, atMillis.toLong()), onlyIfNewer = true)
+    Function("setLatest") { mood: Int, energy: Int, atMillis: Double ->
+      WidgetStore.setLatest(context, WidgetStore.Latest(mood, energy, atMillis.toLong()), onlyIfNewer = true)
       refresh()
     }
 

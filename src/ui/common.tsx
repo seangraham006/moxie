@@ -30,7 +30,7 @@ export const colors = {
   chrome: '#0b0f33',
   danger: '#ff5c7a',
   mood: '#4ee6c8',
-  fatigue: '#ff8a4c',
+  energy: '#ff8a4c',
   series: ['#5b8cff', '#b46bff', '#ffc94d', '#ff5ca8', '#5ee38f', '#3fd0ff', '#a0a8d0'],
 };
 

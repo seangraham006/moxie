@@ -47,7 +47,7 @@ private val CARD = Color(0xFF141A45)
 private val TEXT = Color(0xFFEEF1FF)
 private val MUTED = Color(0xFF9AA3D6)
 private val PRIMARY = Color(0xFF4EE6C8)
-private val FATIGUE = Color(0xFFFF8A4C)
+private val ENERGY = Color(0xFFFF8A4C)
 private val CELL = Color(0xFF252B63)
 private val INK = Color(0xFF0A0D2E)
 
@@ -68,7 +68,7 @@ private fun latestText(latest: WidgetStore.Latest): String {
   val sameDay = SimpleDateFormat("yyyyMMdd", Locale.US).let { it.format(Date(latest.atMillis)) == it.format(Date()) }
   val time = SimpleDateFormat(if (sameDay) "HH:mm" else "d MMM HH:mm", Locale.getDefault()).format(Date(latest.atMillis))
   val stale = System.currentTimeMillis() - latest.atMillis > 24 * 60 * 60 * 1000
-  return "Latest: mood ${latest.mood} · fatigue ${latest.fatigue} · $time" + if (stale) " (old)" else ""
+  return "Latest: mood ${latest.mood} · energy ${latest.energy} · $time" + if (stale) " (old)" else ""
 }
 
 class CheckInWidget : GlanceAppWidget() {
@@ -84,7 +84,7 @@ private fun CheckInContent(context: Context) {
   // Reading the revision makes this recompose, and so re-read the store, whenever it changes.
   WidgetStore.revision.collectAsState().value
   val configured = WidgetStore.config(context) != null
-  val (mood, fatigue) = WidgetStore.selection(context)
+  val (mood, energy) = WidgetStore.selection(context)
   val latest = WidgetStore.latest(context)
   val status = WidgetStore.status(context)
 
@@ -108,7 +108,7 @@ private fun CheckInContent(context: Context) {
     }
 
     ScoreRow("Mood", "mood", mood, PRIMARY)
-    ScoreRow("Fatigue", "fatigue", fatigue, FATIGUE)
+    ScoreRow("Energy", "energy", energy, ENERGY)
     Row(modifier = GlanceModifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
       Column(modifier = GlanceModifier.defaultWeight()) {
         Text(
@@ -165,15 +165,15 @@ class SelectCallback : ActionCallback {
 class SaveCallback : ActionCallback {
   // Must return quickly: Android kills a broadcast that takes about 10s. The upload runs in WorkManager.
   override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-    val (mood, fatigue) = WidgetStore.selection(context)
-    if (mood == null || fatigue == null) {
+    val (mood, energy) = WidgetStore.selection(context)
+    if (mood == null || energy == null) {
       WidgetStore.setStatus(context, "Pick both scores first")
       refreshAllWidgets(context)
       return
     }
     val now = System.currentTimeMillis()
-    WidgetStore.enqueue(context, WidgetStore.checkIn(UUID.randomUUID().toString(), mood, fatigue, now))
-    WidgetStore.setLatest(context, WidgetStore.Latest(mood, fatigue, now))
+    WidgetStore.enqueue(context, WidgetStore.checkIn(UUID.randomUUID().toString(), mood, energy, now))
+    WidgetStore.setLatest(context, WidgetStore.Latest(mood, energy, now))
     WidgetStore.clearSelection(context)
     if (WidgetStore.config(context) != null) {
       WidgetStore.setStatus(context, "Saved$SYNCING")

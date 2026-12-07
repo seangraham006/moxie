@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="moxie_checkin_widget_label">Moxie check-in</string>
-  <string name="moxie_checkin_widget_description">Record your mood and mental fatigue (1–5) without opening the app.</string>
+  <string name="moxie_checkin_widget_description">Record your mood and energy (1–5) without opening the app.</string>
   <string name="moxie_activity_widget_label">Moxie activity</string>
   <string name="moxie_activity_widget_description">Log running (km/mi), weights (intensity 1–5), reading or gaming (time) without opening the app.</string>
 </resources>

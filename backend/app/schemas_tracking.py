@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, computed_field, field_validator, model_validator
 
 
 def _as_utc(value: datetime) -> datetime:
@@ -23,16 +23,43 @@ RecordedAtIn = Annotated[datetime, AfterValidator(_check_recorded_at)]
 UtcDatetime = Annotated[datetime, AfterValidator(_as_utc)]
 
 
-class CheckInCreate(BaseModel):
+def fatigue_to_energy(fatigue: int) -> int:
+    """Check-ins used to record mental fatigue (5 = exhausted); energy is its reverse (5 = full)."""
+    return 6 - fatigue
+
+
+class _LegacyFatigue(BaseModel):
+    """Accepts the old mental_fatigue field as well as energy.
+
+    Widgets on phones that haven't installed the energy build yet (and check-ins they queued
+    offline) still send mental_fatigue. Remove once every phone runs the energy build.
+    """
+
+    mental_fatigue: int | None = Field(default=None, ge=1, le=5, exclude=True)
+
+    @model_validator(mode="after")
+    def _energy_from_fatigue(self):
+        if getattr(self, "energy") is None and self.mental_fatigue is not None:
+            self.energy = fatigue_to_energy(self.mental_fatigue)
+        return self
+
+
+class CheckInCreate(_LegacyFatigue):
     mood: int = Field(ge=1, le=5)
-    mental_fatigue: int = Field(ge=1, le=5)
+    energy: int | None = Field(default=None, ge=1, le=5)
     recorded_at: RecordedAtIn | None = None
     client_id: uuid.UUID | None = None
 
+    @model_validator(mode="after")
+    def _energy_required(self):
+        if self.energy is None:
+            raise ValueError("energy is required")
+        return self
 
-class CheckInUpdate(BaseModel):
+
+class CheckInUpdate(_LegacyFatigue):
     mood: int | None = Field(default=None, ge=1, le=5)
-    mental_fatigue: int | None = Field(default=None, ge=1, le=5)
+    energy: int | None = Field(default=None, ge=1, le=5)
     recorded_at: RecordedAtIn | None = None
 
 
@@ -41,8 +68,14 @@ class CheckInOut(BaseModel):
 
     id: uuid.UUID
     mood: int
-    mental_fatigue: int
+    energy: int
     recorded_at: UtcDatetime
+
+    @computed_field
+    @property
+    def mental_fatigue(self) -> int:
+        """For app versions from before energy; the same scale reversed. Remove with _LegacyFatigue."""
+        return fatigue_to_energy(self.energy)
 
 
 def _clean_name(value: str) -> str:

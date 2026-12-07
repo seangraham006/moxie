@@ -4,7 +4,7 @@ import { authed } from './session';
 const checkInSchema = z.object({
   id: z.string(),
   mood: z.number(),
-  mental_fatigue: z.number(),
+  energy: z.number(),
   recorded_at: z.string(),
 });
 const activityTypeSchema = z.object({
@@ -59,11 +59,11 @@ export const tracking = {
     authed(`/check-ins${query({ since, limit: 2000 })}`, z.array(checkInSchema)),
   latestCheckIn: async () =>
     (await authed('/check-ins?limit=1', z.array(checkInSchema)))[0] ?? null,
-  addCheckIn: (body: { mood: number; mental_fatigue: number; recorded_at?: string }) =>
+  addCheckIn: (body: { mood: number; energy: number; recorded_at?: string }) =>
     authed('/check-ins', checkInSchema, { body }),
   updateCheckIn: (
     id: string,
-    body: { mood?: number; mental_fatigue?: number; recorded_at?: string },
+    body: { mood?: number; energy?: number; recorded_at?: string },
   ) => authed(`/check-ins/${id}`, checkInSchema, { method: 'PATCH', body }),
   deleteCheckIn: (id: string) => authed(`/check-ins/${id}`, null, { method: 'DELETE' }),
 

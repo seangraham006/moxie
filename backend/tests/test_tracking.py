@@ -25,24 +25,24 @@ def bob(client):
 
 
 def test_check_in_crud(client, alice):
-    created = client.post("/check-ins", json={"mood": 4, "mental_fatigue": 2}, headers=alice)
+    created = client.post("/check-ins", json={"mood": 4, "energy": 2}, headers=alice)
     assert created.status_code == 201
     item = created.json()
     assert client.get("/check-ins", headers=alice).json()[0]["id"] == item["id"]
 
     patched = client.patch(f"/check-ins/{item['id']}", json={"mood": 5}, headers=alice)
-    assert patched.json()["mood"] == 5 and patched.json()["mental_fatigue"] == 2
+    assert patched.json()["mood"] == 5 and patched.json()["energy"] == 2
 
     assert client.delete(f"/check-ins/{item['id']}", headers=alice).status_code == 204
     assert client.get("/check-ins", headers=alice).json() == []
 
 
 @pytest.mark.parametrize("body", [
-    {"mood": 0, "mental_fatigue": 3},
-    {"mood": 6, "mental_fatigue": 3},
-    {"mood": 3, "mental_fatigue": 0},
-    {"mood": 3, "mental_fatigue": 3, "recorded_at": "2020-01-01T10:00:00"},
-    {"mood": 3, "mental_fatigue": 3,
+    {"mood": 0, "energy": 3},
+    {"mood": 6, "energy": 3},
+    {"mood": 3, "energy": 0},
+    {"mood": 3, "energy": 3, "recorded_at": "2020-01-01T10:00:00"},
+    {"mood": 3, "energy": 3,
      "recorded_at": (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()},
 ])
 def test_check_in_validation(client, alice, body):
@@ -50,7 +50,7 @@ def test_check_in_validation(client, alice, body):
 
 
 def test_client_id_makes_check_in_idempotent(client, alice):
-    body = {"mood": 3, "mental_fatigue": 3, "client_id": "6f1c1f0e-5a3b-4a52-9c1e-0b1c5d3f7a10"}
+    body = {"mood": 3, "energy": 3, "client_id": "6f1c1f0e-5a3b-4a52-9c1e-0b1c5d3f7a10"}
     first = client.post("/check-ins", json=body, headers=alice)
     second = client.post("/check-ins", json=body, headers=alice)
     assert (first.status_code, second.status_code) == (201, 200)
@@ -59,7 +59,7 @@ def test_client_id_makes_check_in_idempotent(client, alice):
 
 
 def test_users_cannot_see_or_change_each_others_data(client, alice, bob):
-    item = client.post("/check-ins", json={"mood": 3, "mental_fatigue": 3}, headers=alice).json()
+    item = client.post("/check-ins", json={"mood": 3, "energy": 3}, headers=alice).json()
     log = client.post(
         "/activity-logs", json={"activity_type_id": str(RUNNING), "value": 5}, headers=alice
     ).json()
@@ -157,7 +157,7 @@ def test_widget_token_can_only_create_entries(client, alice, bob):
     created = client.post("/widget-tokens", headers=alice).json()
     widget = {"Authorization": f"Bearer {created['token']}"}
 
-    posted = client.post("/check-ins", json={"mood": 4, "mental_fatigue": 1}, headers=widget)
+    posted = client.post("/check-ins", json={"mood": 4, "energy": 1}, headers=widget)
     assert posted.status_code == 201
     assert len(client.get("/check-ins", headers=alice).json()) == 1
     assert client.get("/check-ins", headers=bob).json() == []
@@ -186,7 +186,7 @@ def test_widget_token_can_only_create_entries(client, alice, bob):
     assert client.get("/widget-tokens", headers=alice).json()[0]["last_used_at"] is not None
     assert client.delete(f"/widget-tokens/{created['id']}", headers=bob).status_code == 404
     assert client.delete(f"/widget-tokens/{created['id']}", headers=alice).status_code == 204
-    assert client.post("/check-ins", json={"mood": 3, "mental_fatigue": 3}, headers=widget).status_code == 401
+    assert client.post("/check-ins", json={"mood": 3, "energy": 3}, headers=widget).status_code == 401
 
 
 def test_refresh_token_reuse_also_revokes_widget_tokens(client):
@@ -198,12 +198,12 @@ def test_refresh_token_reuse_also_revokes_widget_tokens(client):
     body = {"refresh_token": tokens["refresh_token"]}
     assert client.post("/auth/refresh", json=body).status_code == 200
     assert client.post("/auth/refresh", json=body).status_code == 401  # replay
-    assert client.post("/check-ins", json={"mood": 3, "mental_fatigue": 3}, headers=widget).status_code == 401
+    assert client.post("/check-ins", json={"mood": 3, "energy": 3}, headers=widget).status_code == 401
 
 
 def test_delete_account_removes_everything_and_only_for_that_user(client, alice, bob):
     for who in (alice, bob):
-        client.post("/check-ins", json={"mood": 4, "mental_fatigue": 2}, headers=who)
+        client.post("/check-ins", json={"mood": 4, "energy": 2}, headers=who)
         custom = client.post("/activity-types", json={"name": "Yoga", "measure": "duration"}, headers=who).json()
         client.post("/activity-logs", json={"activity_type_id": custom["id"], "value": 30, "unit": "min"}, headers=who)
     widget = {"Authorization": f"Bearer {client.post('/widget-tokens', headers=alice).json()['token']}"}
@@ -215,7 +215,7 @@ def test_delete_account_removes_everything_and_only_for_that_user(client, alice,
     assert client.delete("/auth/me", headers=alice).status_code == 204
     # Alice's sign-in, widget token and password no longer work; the email is free again.
     assert client.get("/auth/me", headers=alice).status_code == 401
-    assert client.post("/check-ins", json={"mood": 3, "mental_fatigue": 3}, headers=widget).status_code == 401
+    assert client.post("/check-ins", json={"mood": 3, "energy": 3}, headers=widget).status_code == 401
     login = {"email": "alice@example.com", "password": "correct horse battery"}
     assert client.post("/auth/login", json=login).status_code == 401
     again = make_user(client, "alice@example.com")
@@ -227,3 +227,22 @@ def test_delete_account_removes_everything_and_only_for_that_user(client, alice,
     assert len(client.get("/check-ins", headers=bob).json()) == 1
     assert len(client.get("/activity-logs", headers=bob).json()) == 1
     assert "Yoga" in [t["name"] for t in client.get("/activity-types", headers=bob).json()]
+
+
+def test_legacy_mental_fatigue_is_converted_to_energy(client, alice):
+    """Widgets on phones without the energy build still send mental_fatigue (5 = exhausted)."""
+    created = client.post("/check-ins", json={"mood": 4, "mental_fatigue": 1}, headers=alice)
+    assert created.status_code == 201
+    assert created.json()["energy"] == 5
+    # Older app versions still read mental_fatigue from responses.
+    assert created.json()["mental_fatigue"] == 1
+
+    item_id = created.json()["id"]
+    patched = client.patch(f"/check-ins/{item_id}", json={"mental_fatigue": 4}, headers=alice)
+    assert patched.json()["energy"] == 2
+
+    # energy wins if both are sent; neither is a validation error.
+    both = client.post("/check-ins", json={"mood": 3, "energy": 4, "mental_fatigue": 4}, headers=alice)
+    assert both.json()["energy"] == 4
+    assert client.post("/check-ins", json={"mood": 3}, headers=alice).status_code == 422
+    assert client.post("/check-ins", json={"mood": 3, "mental_fatigue": 6}, headers=alice).status_code == 422

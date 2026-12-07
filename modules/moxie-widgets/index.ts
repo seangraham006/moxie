@@ -5,7 +5,7 @@ type MoxieWidgetsNative = {
   tokenId(): string | null;
   configure(apiUrl: string, tokenId: string, token: string): void;
   clear(): void;
-  setLatest(mood: number, fatigue: number, atMillis: number): void;
+  setLatest(mood: number, energy: number, atMillis: number): void;
   flush(): Promise<number>;
 };
 
@@ -19,7 +19,7 @@ export const MoxieWidgets = {
   configure: (apiUrl: string, tokenId: string, token: string) =>
     native?.configure(apiUrl, tokenId, token),
   clear: () => native?.clear(),
-  setLatest: (mood: number, fatigue: number, atMillis: number) =>
-    native?.setLatest(mood, fatigue, atMillis),
+  setLatest: (mood: number, energy: number, atMillis: number) =>
+    native?.setLatest(mood, energy, atMillis),
   flush: () => native?.flush() ?? Promise.resolve(0),
 };

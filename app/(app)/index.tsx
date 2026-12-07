@@ -15,21 +15,21 @@ const clock = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute:
 
 function CheckInCard() {
   const [mood, setMood] = useState<number | null>(null);
-  const [fatigue, setFatigue] = useState<number | null>(null);
+  const [energy, setEnergy] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
 
   async function save() {
-    if (mood === null || fatigue === null) return setError('Choose a mood and a fatigue score');
+    if (mood === null || energy === null) return setError('Choose a mood and an energy score');
     setBusy(true);
     setError(null);
     try {
-      await tracking.addCheckIn({ mood, mental_fatigue: fatigue });
-      MoxieWidgets.setLatest(mood, fatigue, Date.now());
-      setSaved(`Saved at ${clock()} · mood ${mood}, fatigue ${fatigue}`);
+      await tracking.addCheckIn({ mood, energy });
+      MoxieWidgets.setLatest(mood, energy, Date.now());
+      setSaved(`Saved at ${clock()} · mood ${mood}, energy ${energy}`);
       setMood(null);
-      setFatigue(null);
+      setEnergy(null);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Could not save');
     } finally {
@@ -40,7 +40,7 @@ function CheckInCard() {
   return (
     <Card title="How are you feeling?" accent={colors.mood}>
       <ScaleInput label="Mood" lowLabel="1 · low" highLabel="5 · great" value={mood} onChange={setMood} color={colors.mood} />
-      <ScaleInput label="Mental fatigue" lowLabel="1 · fresh" highLabel="5 · exhausted" value={fatigue} onChange={setFatigue} color={colors.fatigue} />
+      <ScaleInput label="Energy" lowLabel="1 · drained" highLabel="5 · energised" value={energy} onChange={setEnergy} color={colors.energy} />
       <ErrorText message={error} />
       <SavedText message={saved} />
       <Button title="Save check-in" onPress={save} busy={busy} />

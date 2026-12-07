@@ -35,7 +35,7 @@ function ForegroundSync() {
         await MoxieWidgets.flush().catch(() => {});
         const latest = await tracking.latestCheckIn().catch(() => null);
         if (latest) {
-          MoxieWidgets.setLatest(latest.mood, latest.mental_fatigue, Date.parse(latest.recorded_at));
+          MoxieWidgets.setLatest(latest.mood, latest.energy, Date.parse(latest.recorded_at));
         }
       }
       // Screens load their own data on first open, so only a return needs a reload.

@@ -35,7 +35,7 @@ export function EditEntryModal({
 }) {
   const [time, setTime] = useState(toInputString(entry.item.recorded_at));
   const [mood, setMood] = useState<number | null>(entry.kind === 'checkin' ? entry.item.mood : null);
-  const [fatigue, setFatigue] = useState<number | null>(entry.kind === 'checkin' ? entry.item.mental_fatigue : null);
+  const [energy, setEnergy] = useState<number | null>(entry.kind === 'checkin' ? entry.item.energy : null);
   const [text, setText] = useState(entry.kind === 'log' ? String(entry.item.value) : '');
   const [unit, setUnit] = useState(entry.kind === 'log' ? entry.item.unit : '');
   const [error, setError] = useState<string | null>(null);
@@ -50,8 +50,8 @@ export function EditEntryModal({
     try {
       const recorded_at = when.toISOString();
       if (entry.kind === 'checkin') {
-        if (mood === null || fatigue === null) return setError('Choose both scores');
-        await tracking.updateCheckIn(entry.item.id, { mood, mental_fatigue: fatigue, recorded_at });
+        if (mood === null || energy === null) return setError('Choose both scores');
+        await tracking.updateCheckIn(entry.item.id, { mood, energy, recorded_at });
       } else {
         if (!entry.measure) return setError('Activity unavailable');
         const parsed = validateValue(entry.measure, unit, text);
@@ -72,7 +72,7 @@ export function EditEntryModal({
         {entry.kind === 'checkin' ? (
           <>
             <ScaleInput label="Mood" lowLabel="1 · low" highLabel="5 · great" value={mood} onChange={setMood} color={colors.mood} />
-            <ScaleInput label="Mental fatigue" lowLabel="1 · fresh" highLabel="5 · exhausted" value={fatigue} onChange={setFatigue} color={colors.fatigue} />
+            <ScaleInput label="Energy" lowLabel="1 · drained" highLabel="5 · energised" value={energy} onChange={setEnergy} color={colors.energy} />
           </>
         ) : entry.measure?.key === 'intensity' ? (
           <ScaleInput label="Workout intensity" lowLabel="1 · easy" highLabel="5 · maximal" value={text ? Number(text) : null} onChange={(n) => setText(String(n))} />

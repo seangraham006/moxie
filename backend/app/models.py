@@ -51,7 +51,7 @@ class CheckIn(Base):
     __tablename__ = "check_ins"
     __table_args__ = (
         CheckConstraint("mood BETWEEN 1 AND 5", name="ck_check_ins_mood"),
-        CheckConstraint("mental_fatigue BETWEEN 1 AND 5", name="ck_check_ins_fatigue"),
+        CheckConstraint("energy BETWEEN 1 AND 5", name="ck_check_ins_energy"),
         UniqueConstraint("user_id", "client_id", name="uq_check_ins_client"),
         Index("ix_check_ins_user_recorded", "user_id", "recorded_at"),
     )
@@ -61,7 +61,8 @@ class CheckIn(Base):
     # Client-generated id that makes retries (e.g. from a widget queue) idempotent.
     client_id: Mapped[uuid.UUID | None] = mapped_column(default=None)
     mood: Mapped[int] = mapped_column(SmallInteger)
-    mental_fatigue: Mapped[int] = mapped_column(SmallInteger)
+    # 1 = drained, 5 = full of energy (like mood, higher is better).
+    energy: Mapped[int] = mapped_column(SmallInteger)
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 

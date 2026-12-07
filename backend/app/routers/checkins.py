@@ -39,7 +39,7 @@ def create_check_in(
         user_id=user.id,
         client_id=body.client_id,
         mood=body.mood,
-        mental_fatigue=body.mental_fatigue,
+        energy=body.energy,
         recorded_at=body.recorded_at or datetime.now(timezone.utc),
     )
     db.add(item)

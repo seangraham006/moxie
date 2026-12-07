@@ -62,7 +62,7 @@ export default function HistoryScreen() {
       sorted.map((c) => ({ t: +new Date(c.recorded_at), v: pick(c) }));
     return [
       { id: 'mood', name: 'Mood', color: colors.mood, points: pts((c) => c.mood) },
-      { id: 'fatigue', name: 'Mental fatigue', color: colors.fatigue, points: pts((c) => c.mental_fatigue) },
+      { id: 'energy', name: 'Energy', color: colors.energy, points: pts((c) => c.energy) },
     ];
   }, [checkIns]);
 
@@ -102,7 +102,7 @@ export default function HistoryScreen() {
     });
     return {
       series: series.filter((s) => s.points.length),
-      yLabel: 'Each line scaled to its own maximum (mood, fatigue and intensity out of 5)',
+      yLabel: 'Each line scaled to its own maximum (mood, energy and intensity out of 5)',
       percent: true,
     };
   }, [chartActivity, logs, types, moodSeries, measureFor]);
@@ -132,7 +132,7 @@ export default function HistoryScreen() {
 
   const describe = (entry: Entry) =>
     entry.kind === 'checkin'
-      ? `Check-in · mood ${entry.item.mood}, fatigue ${entry.item.mental_fatigue}`
+      ? `Check-in · mood ${entry.item.mood}, energy ${entry.item.energy}`
       : `${entry.type?.name ?? 'Activity'} · ${formatNumber(entry.item.value)}${entry.item.unit === 'scale' ? ' / 5' : ' ' + entry.item.unit}`;
 
   return (
@@ -141,7 +141,7 @@ export default function HistoryScreen() {
         <Select value={range} options={RANGES} onChange={setRange} />
         <ErrorText message={error} />
 
-        <Card title="Mood & mental fatigue" accent={colors.mood}>
+        <Card title="Mood & energy" accent={colors.mood}>
           <LineChart series={moodSeries} yMin={1} yMax={5} yLabel="Score (1–5), every check-in" />
         </Card>
 

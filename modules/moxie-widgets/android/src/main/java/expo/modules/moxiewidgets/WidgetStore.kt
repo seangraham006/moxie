@@ -57,12 +57,12 @@ internal object WidgetStore {
   val revision = kotlinx.coroutines.flow.MutableStateFlow(0L)
 
   data class Config(val apiUrl: String, val tokenId: String, val token: String)
-  data class Latest(val mood: Int, val fatigue: Int, val atMillis: Long)
+  data class Latest(val mood: Int, val energy: Int, val atMillis: Long)
   /** A queued POST to the API; [body] excludes client_id and recorded_at, which are added when sending. */
   data class Pending(val clientId: String, val path: String, val body: org.json.JSONObject, val atMillis: Long)
 
-  fun checkIn(clientId: String, mood: Int, fatigue: Int, atMillis: Long) =
-    Pending(clientId, "/check-ins", org.json.JSONObject().put("mood", mood).put("mental_fatigue", fatigue), atMillis)
+  fun checkIn(clientId: String, mood: Int, energy: Int, atMillis: Long) =
+    Pending(clientId, "/check-ins", org.json.JSONObject().put("mood", mood).put("energy", energy), atMillis)
 
   fun activityLog(clientId: String, typeId: String, value: Double, unit: String, atMillis: Long) =
     Pending(
@@ -108,17 +108,17 @@ internal object WidgetStore {
   @Synchronized
   fun selection(context: Context): Pair<Int?, Int?> {
     val p = prefs(context)
-    return Pair(p.getInt("sel_mood", 0).takeIf { it > 0 }, p.getInt("sel_fatigue", 0).takeIf { it > 0 })
+    return Pair(p.getInt("sel_mood", 0).takeIf { it > 0 }, p.getInt("sel_energy", 0).takeIf { it > 0 })
   }
 
   @Synchronized
   fun select(context: Context, kind: String, value: Int) {
-    prefs(context).edit().putInt(if (kind == "mood") "sel_mood" else "sel_fatigue", value).apply()
+    prefs(context).edit().putInt(if (kind == "mood") "sel_mood" else "sel_energy", value).apply()
   }
 
   @Synchronized
   fun clearSelection(context: Context) {
-    prefs(context).edit().remove("sel_mood").remove("sel_fatigue").apply()
+    prefs(context).edit().remove("sel_mood").remove("sel_energy").remove("sel_fatigue").apply()
   }
 
   /** The activity widget's current choice: which activity, the value being entered and the unit. */
@@ -153,7 +153,9 @@ internal object WidgetStore {
     val p = prefs(context)
     val at = p.getLong("latest_at", 0)
     if (at == 0L) return null
-    return Latest(p.getInt("latest_mood", 0), p.getInt("latest_fatigue", 0), at)
+    // Builds before energy stored mental fatigue (5 = exhausted), the same scale reversed.
+    val energy = if (p.contains("latest_energy")) p.getInt("latest_energy", 0) else 6 - p.getInt("latest_fatigue", 6)
+    return Latest(p.getInt("latest_mood", 0), energy, at)
   }
 
   @Synchronized
@@ -161,7 +163,8 @@ internal object WidgetStore {
     if (onlyIfNewer && (latest(context)?.atMillis ?: 0) >= latest.atMillis) return
     prefs(context).edit()
       .putInt("latest_mood", latest.mood)
-      .putInt("latest_fatigue", latest.fatigue)
+      .putInt("latest_energy", latest.energy)
+      .remove("latest_fatigue")
       .putLong("latest_at", latest.atMillis)
       .apply()
   }
@@ -184,8 +187,9 @@ internal object WidgetStore {
         if (o.has("path")) {
           Pending(o.getString("id"), o.getString("path"), o.getJSONObject("body"), o.getLong("at"))
         } else {
-          // Queue entries written before activity logging existed were always check-ins.
-          checkIn(o.getString("id"), o.getInt("mood"), o.getInt("fatigue"), o.getLong("at"))
+          // Queue entries written before activity logging existed were always check-ins, and
+          // recorded mental fatigue, the reverse of energy.
+          checkIn(o.getString("id"), o.getInt("mood"), 6 - o.getInt("fatigue"), o.getLong("at"))
         }
       }
     }.getOrDefault(emptyList())

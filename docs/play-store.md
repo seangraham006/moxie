@@ -51,7 +51,7 @@ ephemerally: no.**
 |---|---|---|---|
 | Personal info → **Email address** | Account email | Required | App functionality, Account management |
 | Personal info → **User IDs** | Google account identifier, when signing in with Google | Optional | Account management |
-| Health and fitness → **Health info** | Mood and mental fatigue scores | Optional | App functionality |
+| Health and fitness → **Health info** | Mood and energy scores | Optional | App functionality |
 | Health and fitness → **Fitness info** | Activity logs (runs, weights, time spent…) | Optional | App functionality |
 | App activity → **Other user-generated content** | Names of custom activities | Optional | App functionality |
 
