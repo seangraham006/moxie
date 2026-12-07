@@ -83,12 +83,14 @@ Merging to `main` releases everything, through one GitHub Actions workflow
    https://moxie-nu.vercel.app and checks `/api/health`. Vercel's own Git deploys are off
    (`vercel.json`), so this is the only way production changes.
 4. **Phone app:** if the native code is unchanged, an over-the-air update (phones get it on next
-   open). If it changed (widgets, a native library, the icon), a new APK is built and linked in
-   the run summary to install. The "native code" fingerprint is configured in
-   `fingerprint.config.js`.
+   open). If it changed (widgets, a native library, the icon), a new build is made: with
+   `PLAY_SUBMIT=true`, a bundle that Expo sends to Google Play's internal testing track;
+   otherwise an APK linked in the run summary to install. The "native code" fingerprint is
+   configured in `fingerprint.config.js`.
 
 You can also run it by hand from **Actions → Deploy → Run workflow**, choosing whether the phone
-app gets an update, a build, or nothing.
+app gets an update, a build, a Play bundle without submitting it (for Play's first, manual
+upload), or nothing. Google Play setup is in [docs/play-store.md](docs/play-store.md).
 
 **Configuration** lives in the GitHub environment `production` (Settings → Environments), limited
 to the `main` branch:
@@ -100,6 +102,7 @@ to the `main` branch:
 | `DATABASE_URL` | secret | migrations, and copied to Vercel |
 | `JWT_SECRET`, `CORS_ORIGINS` | secret, optional | copied to Vercel when set; otherwise Vercel's value stays |
 | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | variable (or secret) | which Vercel project to deploy |
+| `PLAY_SUBMIT` | variable, optional | `true` sends new builds to Google Play instead of making an APK |
 
 To change a production setting, change it in GitHub and re-run the workflow; GitHub overwrites
 Vercel on every release.

@@ -2,7 +2,8 @@
 #   1. tests the backend and type-checks the app; nothing deploys if either fails
 #   2. migrates the production database (migrations must stay compatible with the running API)
 #   3. copies runtime settings from GitHub to Vercel, deploys the website + API, checks /api/health
-#   4. ships the phone app: an over-the-air update, or a new APK when native code changed
+#   4. ships the phone app: an over-the-air update, or a new build when native code changed
+#      (an APK to install by hand, or with PLAY_SUBMIT=true a bundle sent to Google Play)
 #
 # Secrets and variables live in the "production" environment (Settings → Environments).
 name: Deploy
@@ -13,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       app:
-        description: "Phone app: auto picks an update or a build from what changed"
+        description: "Phone app: auto picks an update or a build from what changed; bundle builds a Play bundle without submitting it"
         type: choice
-        options: [auto, update, build, skip]
+        options: [auto, update, build, bundle, skip]
         default: auto
 
 # One release at a time, in order; a newer push waits rather than cancelling a half-done one.
@@ -191,17 +192,34 @@ jobs:
             --message "$(git log -1 --format=%s)" --non-interactive
           echo "Phone app: over-the-air update published; phones get it on next open." >> "$GITHUB_STEP_SUMMARY"
 
-      # Native code changed: build a new APK on Expo's servers. Not waited for, as Expo's queue
-      # can take a while; the link below shows progress and the install QR code.
-      - name: Start a new APK build
-        if: steps.app.outputs.action == 'build'
+      # Native code changed: build on Expo's servers. Not waited for, as Expo's queue can take a
+      # while; the link below shows progress. With the variable PLAY_SUBMIT=true, Expo sends the
+      # bundle to Google Play's internal testing track when it's built (using the service account
+      # key stored in Expo's Android credentials) and phones update from Play. Otherwise it's an
+      # APK to install by hand. "bundle" builds a Play bundle without submitting it, for the
+      # first upload, which Google only accepts through Play Console.
+      - name: Start a new build
+        if: steps.app.outputs.action == 'build' || steps.app.outputs.action == 'bundle'
+        env:
+          ACTION: ${{ steps.app.outputs.action }}
+          PLAY_SUBMIT: ${{ vars.PLAY_SUBMIT }}
         run: |
-          build=$(npx -y "$EAS_CLI" build --profile phone --platform android \
+          if [ "$ACTION" = bundle ]; then
+            args="--profile store"; what="Play bundle (not submitted)"
+            next="download the .aab and upload it in Play Console"
+          elif [ "$PLAY_SUBMIT" = true ]; then
+            args="--profile store --auto-submit"; what="Play bundle"
+            next="it goes to Play's internal testing track when built, and phones update from Play"
+          else
+            args="--profile phone"; what="APK"
+            next="**install the new APK** when it's ready"
+          fi
+          build=$(npx -y "$EAS_CLI" build $args --platform android \
             --non-interactive --no-wait --json)
           id=$(echo "$build" | jq -r '.[0].id')
           link="https://expo.dev/accounts/highhighhopess-team/projects/moxie/builds/$id"
-          echo "::notice::Native code changed: new APK building at $link"
-          echo "Phone app: native code changed, **install the new APK** when it's ready: $link" >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice::New $what building at $link"
+          echo "Phone app: new $what building, $next: $link" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Nothing to ship to phones
         if: steps.app.outputs.action == 'skip'

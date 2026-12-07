@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moxie privacy policy</title>
+<style>
+  :root { color-scheme: dark; }
+  body {
+    margin: 0; background: #0a0d2e; color: #eef1ff;
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 42rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+  h1 { font-size: 2rem; margin: 0 0 .25rem; }
+  h2 { font-size: 1.2rem; margin: 2rem 0 .5rem; color: #4ee6c8; }
+  p, li { color: #eef1ff; }
+  .muted { color: #9aa3d6; }
+  a { color: #4ee6c8; }
+  ul { padding-left: 1.25rem; }
+  li { margin: .25rem 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Moxie privacy policy</h1>
+<p class="muted">Effective 7 December 2026</p>
+
+<p>Moxie is a personal tracker for mood, mental fatigue and activities, with an Android app,
+home-screen widgets and a website. This policy explains what Moxie stores, why, and what you
+can do about it.</p>
+
+<h2>What Moxie stores</h2>
+<ul>
+  <li><strong>Your account:</strong> your email address, and either a password (stored only as
+    an Argon2id hash, never in readable form) or, if you sign in with Google, your Google account
+    identifier and email address.</li>
+  <li><strong>Check-ins:</strong> the mood and mental fatigue scores (1–5) you save, and when you
+    saved them.</li>
+  <li><strong>Activities:</strong> the activities you log (for example a run's distance or time
+    spent reading), the units you used, when they happened, and the names of any custom
+    activities you create.</li>
+  <li><strong>Sign-in sessions:</strong> security tokens that keep you signed in, stored as
+    hashes, plus a separate token for the widgets that can only add entries.</li>
+</ul>
+<p>Moxie does not collect your location, contacts, photos, device identifiers or advertising
+ID, and contains no ads or analytics.</p>
+
+<h2>Why</h2>
+<p>Only to provide the app: to sign you in, save your entries, and show them back to you as
+history and charts on your phone and on the web. Moxie does not sell your data, share it for
+advertising, or use it to profile you.</p>
+
+<h2>On your phone</h2>
+<p>Entries saved from a widget while you are offline wait on your phone until they can be
+uploaded, then are removed from the queue. The widget's token is encrypted with an Android
+Keystore key and is deleted when you sign out.</p>
+
+<h2>Services Moxie relies on</h2>
+<p>These companies process data on Moxie's behalf, only to run the service:</p>
+<ul>
+  <li><strong>Vercel</strong> hosts the website and API. Like most web hosts, it keeps
+    short-lived request logs, which include IP addresses.</li>
+  <li><strong>Layerbase</strong> hosts the database where your account and entries are
+    stored.</li>
+  <li><strong>Google</strong> handles "Sign in with Google", if you use it.</li>
+  <li><strong>Expo</strong> delivers app updates: the app checks Expo's servers for a newer
+    version when it opens.</li>
+</ul>
+
+<h2>Security</h2>
+<p>All traffic uses HTTPS. You can only ever read or change your own entries. Passwords and
+session tokens are stored as hashes, and the widget token cannot read, change or delete
+anything.</p>
+
+<h2 id="delete">Keeping and deleting your data</h2>
+<p>Your entries are kept until you delete them. You can edit or delete any check-in, activity
+log or custom activity at any time in the app or on the website, and deleted entries are
+removed straight away.</p>
+<p>To delete your account and everything in it, email
+<a href="mailto:CONTACT_EMAIL">CONTACT_EMAIL</a> from the address you signed up with. Your
+account and all its entries are deleted within 30 days.</p>
+
+<h2>Children</h2>
+<p>Moxie is not intended for children under 13 and does not knowingly collect their data.</p>
+
+<h2>Changes</h2>
+<p>If this policy changes, the new version will be posted here with a new effective date.</p>
+
+<h2>Contact</h2>
+<p>Questions or requests: <a href="mailto:CONTACT_EMAIL">CONTACT_EMAIL</a>.</p>
+</main>
+</body>
+</html>
