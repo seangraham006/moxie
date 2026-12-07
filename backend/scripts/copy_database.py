@@ -18,7 +18,16 @@ import sys
 import psycopg
 
 # Parents before children.
-TABLES = ("users", "activity_types", "check_ins", "activity_logs", "widget_tokens", "refresh_tokens")
+TABLES = (
+    "users", "activity_types", "check_ins", "activity_logs", "widget_tokens", "refresh_tokens",
+    "user_hidden_activity_type",
+)
+# Primary key of each table, for upserts and ordering; "id" unless listed.
+KEYS = {"user_hidden_activity_type": ("user_id", "activity_type_id")}
+
+
+def key(table: str) -> str:
+    return ", ".join(KEYS.get(table, ("id",)))
 
 
 def columns(conn: psycopg.Connection, table: str) -> list[str]:
@@ -31,10 +40,10 @@ def columns(conn: psycopg.Connection, table: str) -> list[str]:
 
 
 def fingerprint(conn: psycopg.Connection, table: str, cols: list[str]) -> tuple[int, str]:
-    """Row count and an md5 over every row's values, in id order."""
+    """Row count and an md5 over every row's values, in primary key order."""
     row = ", ".join(cols)
     count, digest = conn.execute(
-        f"SELECT count(*), md5(coalesce(string_agg(ROW({row})::text, '|' ORDER BY id), ''))"
+        f"SELECT count(*), md5(coalesce(string_agg(ROW({row})::text, '|' ORDER BY {key(table)}), ''))"
         f" FROM {table}"
     ).fetchone()
     return count, digest
@@ -53,6 +62,9 @@ def main() -> int:
         plan = []
         for table in TABLES:
             source_cols, target_cols = columns(source, table), columns(target, table)
+            if not source_cols:
+                print(f"source has no table {table} (an older schema): skipped")
+                continue
             if not target_cols:
                 print(f"target has no table {table}: run the migrations on it first")
                 return 1
@@ -63,12 +75,13 @@ def main() -> int:
                 for table, cols in plan:
                     names = ", ".join(cols)
                     placeholders = ", ".join(["%s"] * len(cols))
-                    rows = source.execute(f"SELECT {names} FROM {table} ORDER BY id").fetchall()
-                    updates = ", ".join(f"{c} = EXCLUDED.{c}" for c in cols if c != "id")
+                    rows = source.execute(f"SELECT {names} FROM {table} ORDER BY {key(table)}").fetchall()
+                    keys = KEYS.get(table, ("id",))
+                    updates = ", ".join(f"{c} = EXCLUDED.{c}" for c in cols if c not in keys)
                     with target.cursor() as cur:
                         cur.executemany(
                             f"INSERT INTO {table} ({names}) VALUES ({placeholders})"
-                            f" ON CONFLICT (id) DO UPDATE SET {updates}",
+                            f" ON CONFLICT ({key(table)}) DO UPDATE SET {updates}",
                             rows,
                         )
                     print(f"{table}: {len(rows)} rows read from source")

@@ -47,6 +47,7 @@ export function ActivityChart({
     );
     const series: Series[] = [{ id: 'energy', name: 'Energy', color: colors.energy, points: scalePoints(energy, 5) }];
     types.forEach((type, i) => {
+      if (type.hidden) return; // hidden activities stay out of the comparison
       const points = perType(type);
       if (!points.length) return;
       const max = type.measure === 'intensity' ? 5 : seriesMax(points);
@@ -77,7 +78,7 @@ export function ActivityChart({
         onChange={setChartActivity}
         options={[
           { value: COMPARE, label: 'Compare everything', hint: 'Scaled so different units fit one graph' },
-          ...types.map((t) => ({ value: t.id, label: t.name })),
+          ...types.filter((t) => !t.hidden || t.id === chartActivity).map((t) => ({ value: t.id, label: t.name })),
         ]}
       />
       <LineChart

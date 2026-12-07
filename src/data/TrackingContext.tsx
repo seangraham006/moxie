@@ -2,7 +2,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { ActivityType, Measure, tracking } from '../api/tracking';
 
 type TrackingContextValue = {
+  /** Every activity, hidden ones included (History still shows their entries). */
   types: ActivityType[];
+  /** The activities to offer when logging and charting: those the user hasn't hidden. */
+  visibleTypes: ActivityType[];
   measures: Measure[];
   loaded: boolean;
   error: string | null;
@@ -43,6 +46,7 @@ export function TrackingProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo(
     () => ({
       types,
+      visibleTypes: types.filter((t) => !t.hidden),
       measures,
       loaded,
       error,

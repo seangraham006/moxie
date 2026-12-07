@@ -17,7 +17,7 @@ import { NOW, resolveWhen, When, WhenPicker } from './WhenPicker';
 export type Prefill = { typeId: string; value: number; unit: string; nonce: number };
 
 export function ActivityCard({ prefill, onSaved }: { prefill: Prefill | null; onSaved: () => void }) {
-  const { types, measureFor, loaded, error: loadError } = useTracking();
+  const { types, visibleTypes, measureFor, loaded, error: loadError } = useTracking();
   const { activity } = useLocalSearchParams<{ activity?: string }>();
   const [typeId, setTypeId] = useState<string | null>(null);
   const [unit, setUnit] = useState('');
@@ -46,9 +46,12 @@ export function ActivityCard({ prefill, onSaved }: { prefill: Prefill | null; on
     const wanted = activity?.toLowerCase();
     const match = wanted && types.find((t) => t.id === wanted || t.name.toLowerCase() === wanted);
     if (match) select(match.id);
-    else if (!typeId || !types.some((t) => t.id === typeId)) select(types[0].id);
+    else if (!typeId || !visibleTypes.some((t) => t.id === typeId)) select((visibleTypes[0] ?? types[0]).id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [types, activity]);
+
+  // Hidden activities aren't offered, except one already chosen (from a link or a Today chip).
+  const options = types.filter((t) => !t.hidden || t.id === typeId);
 
   useEffect(() => {
     if (!prefill || !types.some((t) => t.id === prefill.typeId)) return;
@@ -100,7 +103,7 @@ export function ActivityCard({ prefill, onSaved }: { prefill: Prefill | null; on
       ) : (
         <>
           <Label>Activity</Label>
-          <Select value={typeId} onChange={select} options={types.map((t) => ({ value: t.id, label: t.name }))} />
+          <Select value={typeId} onChange={select} options={options.map((t) => ({ value: t.id, label: t.name }))} />
           {measure?.key === 'intensity' ? (
             <ScaleInput
               label="Workout intensity"

@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.config import get_settings
 from app.deps import CurrentUser, DbSession
-from app.models import ActivityLog, ActivityType, CheckIn, RefreshToken, User, WidgetToken
+from app.models import ActivityLog, ActivityType, CheckIn, HiddenActivityType, RefreshToken, User, WidgetToken
 from app.google import GoogleTokenError, verify_google_id_token
 from app.schemas import Credentials, GoogleSignIn, HealthConsent, RefreshRequest, TokenPair, UserOut
 from app.schemas_tracking import ActivityLogOut, CheckInOut
@@ -197,6 +197,10 @@ def export_data(user: CurrentUser, db: DbSession) -> dict:
             {**ActivityLogOut.model_validate(log).model_dump(mode="json"), "activity": names.get(log.activity_type_id)}
             for log in own(ActivityLog, ActivityLog.recorded_at)
         ],
+        "hidden_activities": [
+            {"activity": names.get(h.activity_type_id), "hidden_at": h.created_at.isoformat()}
+            for h in own(HiddenActivityType, HiddenActivityType.created_at)
+        ],
         "widget_keys": [
             {"label": w.label, "created_at": w.created_at.isoformat(),
              "last_used_at": w.last_used_at.isoformat() if w.last_used_at else None,
@@ -219,7 +223,7 @@ def delete_account(user: CurrentUser, db: DbSession) -> None:
     only enforces them when asked). Widget tokens can't reach this: CurrentUser takes access
     tokens only, and the user's widget tokens are deleted with the account.
     """
-    for model in (ActivityLog, CheckIn, ActivityType, WidgetToken, RefreshToken):
+    for model in (HiddenActivityType, ActivityLog, CheckIn, ActivityType, WidgetToken, RefreshToken):
         db.execute(delete(model).where(model.user_id == user.id))
     db.delete(user)
     db.commit()

@@ -27,7 +27,11 @@ function loadGoogle(): Promise<GoogleIdentity> {
     const script = document.createElement('script');
     script.src = 'https://accounts.google.com/gsi/client';
     script.async = true;
-    script.onload = () => (window.google ? resolve(window.google) : reject(new Error('Google sign-in failed to load')));
+    script.onload = () => {
+      if (window.google?.accounts?.id) return resolve(window.google);
+      loading = null;
+      reject(new Error('Google sign-in failed to load'));
+    };
     script.onerror = () => {
       loading = null;
       reject(new Error('Google sign-in failed to load'));
@@ -47,6 +51,9 @@ export function GoogleButton({ onToken, onError }: { onToken: (idToken: string) 
   const handlers = useRef({ onToken, onError });
   handlers.current = { onToken, onError };
   const [width, setWidth] = useState(0);
+  // If Google's script can't load or start (blocked, offline, "gis is not defined"), the button
+  // just disappears: email sign-in still works, so there's nothing to report.
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!googleAvailable || !width) return;
@@ -54,30 +61,34 @@ export function GoogleButton({ onToken, onError }: { onToken: (idToken: string) 
     loadGoogle()
       .then((google) => {
         if (cancelled || !ref.current) return;
-        google.accounts.id.initialize({
-          client_id: GOOGLE_WEB_CLIENT_ID,
-          callback: ({ credential }: { credential?: string }) => {
-            if (credential) handlers.current.onToken(credential).catch(() => {});
-            else handlers.current.onError('Google sign-in was not completed');
-          },
-          ux_mode: 'popup',
-        });
-        google.accounts.id.renderButton(ref.current, {
-          theme: 'filled_black',
-          shape: 'pill',
-          size: 'large',
-          text: 'continue_with',
-          logo_alignment: 'center',
-          width: Math.min(Math.round(width), 400),
-        });
+        try {
+          google.accounts.id.initialize({
+            client_id: GOOGLE_WEB_CLIENT_ID,
+            callback: ({ credential }: { credential?: string }) => {
+              if (credential) handlers.current.onToken(credential).catch(() => {});
+              else handlers.current.onError('Google sign-in was not completed');
+            },
+            ux_mode: 'popup',
+          });
+          google.accounts.id.renderButton(ref.current, {
+            theme: 'filled_black',
+            shape: 'pill',
+            size: 'large',
+            text: 'continue_with',
+            logo_alignment: 'center',
+            width: Math.min(Math.round(width), 400),
+          });
+        } catch {
+          setFailed(true);
+        }
       })
-      .catch((error: Error) => handlers.current.onError(error.message));
+      .catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
     };
   }, [width]);
 
-  if (!googleAvailable) return null;
+  if (!googleAvailable || failed) return null;
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ alignItems: 'center', minHeight: 44 }}>
       <View ref={(node) => { ref.current = node as unknown as HTMLElement | null; }} />

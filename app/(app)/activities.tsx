@@ -85,6 +85,16 @@ function ActivityRow({ type }: { type: ActivityType }) {
     }
   }
 
+  async function toggleHidden() {
+    setError(null);
+    try {
+      await tracking.setActivityHidden(type.id, !type.hidden);
+      await reload();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Could not change');
+    }
+  }
+
   async function remove() {
     const ok = await confirmAction(
       `Delete ${type.name}?`,
@@ -102,18 +112,28 @@ function ActivityRow({ type }: { type: ActivityType }) {
   return (
     <View style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border, gap: 8 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        <View style={{ flexShrink: 1 }}>
+        <View style={{ flexShrink: 1, opacity: type.hidden ? 0.55 : 1 }}>
           <Text style={{ fontSize: 16, fontWeight: '600', color: colors.text }}>{type.name}</Text>
           <Text style={{ fontSize: 13, color: colors.muted }}>
             {measure?.label ?? type.measure}
             {type.default_unit !== 'scale' ? ` · ${type.default_unit}` : ''}
             {type.builtin ? ' · built in' : ''}
+            {type.hidden ? ' · hidden' : ''}
           </Text>
         </View>
-        {!type.builtin && !editing && (
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button title="Rename" variant="secondary" onPress={() => setEditing(true)} />
-            <Button title="Delete" variant="danger" onPress={remove} />
+        {!editing && (
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            <Button
+              title={type.hidden ? 'Show' : 'Hide'}
+              variant="secondary"
+              onPress={toggleHidden}
+            />
+            {!type.builtin && (
+              <>
+                <Button title="Rename" variant="secondary" onPress={() => setEditing(true)} />
+                <Button title="Delete" variant="danger" onPress={remove} />
+              </>
+            )}
           </View>
         )}
       </View>
@@ -135,6 +155,11 @@ export default function ActivitiesScreen() {
     <ScrollView contentContainerStyle={styles.screen}>
       <View style={styles.column}>
         <Card title="Your activities" accent={colors.series[4]}>
+          <Text style={{ fontSize: 14, color: colors.muted, lineHeight: 20 }}>
+            Hide the ones you don’t do: they leave the Log picker and the compare chart, and
+            their past entries stay in History. (The home-screen widget always shows the four
+            built-in activities.)
+          </Text>
           <ErrorText message={error} />
           {!loaded ? <Text style={{ color: colors.muted }}>Loading…</Text> : types.map((t) => <ActivityRow key={t.id} type={t} />)}
         </Card>

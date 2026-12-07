@@ -14,6 +14,8 @@ const activityTypeSchema = z.object({
   measure: z.string(),
   default_unit: z.string(),
   builtin: z.boolean(),
+  // Missing from APIs older than hiding.
+  hidden: z.boolean().optional().default(false),
 });
 const activityLogSchema = z.object({
   id: z.string(),
@@ -109,6 +111,8 @@ export const tracking = {
   updateActivityType: (id: string, body: { name?: string; default_unit?: string }) =>
     authed(`/activity-types/${id}`, activityTypeSchema, { method: 'PATCH', body }),
   deleteActivityType: (id: string) => authed(`/activity-types/${id}`, null, { method: 'DELETE' }),
+  setActivityHidden: (id: string, hidden: boolean) =>
+    authed(`/activity-types/${id}/hidden`, activityTypeSchema, { method: hidden ? 'PUT' : 'DELETE' }),
 
   activityLogs: (since?: string) =>
     authed(`/activity-logs${query({ since, limit: 2000 })}`, z.array(activityLogSchema)),

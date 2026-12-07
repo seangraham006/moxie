@@ -124,6 +124,8 @@ class ActivityTypeOut(BaseModel):
     measure: str
     default_unit: str
     builtin: bool
+    # Left out of the Log picker and the compare chart; past entries still show in History.
+    hidden: bool = False
 
 
 # -1 = the activity lowered energy, 0 = no difference, 1 = raised it.

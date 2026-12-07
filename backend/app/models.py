@@ -112,6 +112,20 @@ class ActivityLog(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class HiddenActivityType(Base):
+    """An activity the user has hidden from their pickers (built-in or their own). Past logs stay."""
+
+    __tablename__ = "user_hidden_activity_type"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    activity_type_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("activity_types.id", ondelete="CASCADE"), primary_key=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class WidgetToken(Base):
     """Revocable credential held by the Android widgets; may only create check-ins and activity logs."""
 

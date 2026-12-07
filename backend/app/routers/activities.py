@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.deps import ConsentedUser, ConsentedUserOrWidget, CurrentUser, DbSession
 from app.measurements import MEASURES, Measure, normalise
-from app.models import ActivityLog, ActivityType
+from app.models import ActivityLog, ActivityType, HiddenActivityType
 from app.schemas_tracking import (
     ActivityLogCreate,
     ActivityLogOut,
@@ -22,13 +22,20 @@ from app.schemas_tracking import (
 router = APIRouter(tags=["activities"])
 
 
-def _type_out(item: ActivityType) -> ActivityTypeOut:
+def _type_out(item: ActivityType, hidden: bool = False) -> ActivityTypeOut:
     return ActivityTypeOut(
         id=item.id,
         name=item.name,
         measure=item.measure,
         default_unit=item.default_unit,
         builtin=item.user_id is None,
+        hidden=hidden,
+    )
+
+
+def _hidden_ids(db: DbSession, user_id: uuid.UUID) -> set[uuid.UUID]:
+    return set(
+        db.scalars(select(HiddenActivityType.activity_type_id).where(HiddenActivityType.user_id == user_id))
     )
 
 
@@ -106,7 +113,8 @@ def list_types(db: DbSession, user: CurrentUser) -> list[ActivityTypeOut]:
         .where(or_(ActivityType.user_id.is_(None), ActivityType.user_id == user.id))
         .order_by(ActivityType.user_id.is_not(None), ActivityType.created_at, ActivityType.name)
     )
-    return [_type_out(r) for r in rows]
+    hidden = _hidden_ids(db, user.id)
+    return [_type_out(r, r.id in hidden) for r in rows]
 
 
 def _name_taken(db: DbSession, user_id: uuid.UUID, name: str, exclude: uuid.UUID | None = None) -> bool:
@@ -149,7 +157,7 @@ def update_type(
         _check_unit(_measure(item.measure), body.default_unit)
         item.default_unit = body.default_unit
     db.commit()
-    return _type_out(item)
+    return _type_out(item, item.id in _hidden_ids(db, user.id))
 
 
 @router.delete("/activity-types/{type_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -157,8 +165,34 @@ def delete_type(type_id: uuid.UUID, db: DbSession, user: CurrentUser) -> None:
     # Logs of this activity are deleted with it.
     item = _own_type(db, user.id, type_id)
     db.execute(delete(ActivityLog).where(ActivityLog.activity_type_id == item.id))
+    db.execute(delete(HiddenActivityType).where(HiddenActivityType.activity_type_id == item.id))
     db.delete(item)
     db.commit()
+
+
+@router.put("/activity-types/{type_id}/hidden", response_model=ActivityTypeOut)
+def hide_type(type_id: uuid.UUID, db: DbSession, user: CurrentUser) -> ActivityTypeOut:
+    """Hides an activity (built-ins too, for this user only). Idempotent."""
+    item = _visible_type(db, user.id, type_id)
+    if item.id not in _hidden_ids(db, user.id):
+        db.add(HiddenActivityType(user_id=user.id, activity_type_id=item.id))
+        try:
+            db.commit()
+        except IntegrityError:  # hidden at the same moment by another request
+            db.rollback()
+    return _type_out(item, True)
+
+
+@router.delete("/activity-types/{type_id}/hidden", response_model=ActivityTypeOut)
+def unhide_type(type_id: uuid.UUID, db: DbSession, user: CurrentUser) -> ActivityTypeOut:
+    item = _visible_type(db, user.id, type_id)
+    db.execute(
+        delete(HiddenActivityType).where(
+            HiddenActivityType.user_id == user.id, HiddenActivityType.activity_type_id == item.id
+        )
+    )
+    db.commit()
+    return _type_out(item, False)
 
 
 def _own_log(db: DbSession, user_id: uuid.UUID, log_id: uuid.UUID) -> ActivityLog:

@@ -339,3 +339,40 @@ def test_new_entries_can_be_backdated_up_to_a_week(client, alice):
     # Editing can still move an entry further back.
     item = client.get("/check-ins", headers=alice).json()[0]
     assert client.patch(f"/check-ins/{item['id']}", json={"recorded_at": eight_days}, headers=alice).status_code == 200
+
+
+def test_hiding_activities(client, alice, bob):
+    def hidden(headers):
+        return {t["name"] for t in client.get("/activity-types", headers=headers).json() if t["hidden"]}
+
+    put = client.put(f"/activity-types/{GAMING}/hidden", headers=alice)
+    assert put.status_code == 200 and put.json()["hidden"] is True
+    assert client.put(f"/activity-types/{GAMING}/hidden", headers=alice).status_code == 200  # idempotent
+    assert hidden(alice) == {"Gaming"}
+    assert hidden(bob) == set()  # hiding a built-in is per user
+
+    # Past logs of a hidden activity stay, and it can still be logged.
+    assert client.post("/activity-logs", json={"activity_type_id": str(GAMING), "value": 30, "energy_effect": 0}, headers=alice).status_code == 201
+
+    unhidden = client.delete(f"/activity-types/{GAMING}/hidden", headers=alice)
+    assert unhidden.json()["hidden"] is False and hidden(alice) == set()
+
+    custom = client.post("/activity-types", json={"name": "Chess", "measure": "duration"}, headers=bob).json()
+    assert client.put(f"/activity-types/{custom['id']}/hidden", headers=alice).status_code == 404
+    assert client.put(f"/activity-types/{custom['id']}/hidden", headers=bob).status_code == 200
+    # Deleting the custom activity removes its hidden marker too.
+    assert client.delete(f"/activity-types/{custom['id']}", headers=bob).status_code == 204
+    assert hidden(bob) == set()
+
+
+def test_hidden_activities_in_export_and_account_deletion(client, alice):
+    from app.db import get_db
+    from app.main import app
+    from app.models import HiddenActivityType
+
+    client.put(f"/activity-types/{READING}/hidden", headers=alice)
+    export = client.get("/auth/me/export", headers=alice).json()
+    assert [h["activity"] for h in export["hidden_activities"]] == ["Reading"]
+    assert client.request("DELETE", "/auth/me", headers=alice).status_code == 204
+    db = next(app.dependency_overrides[get_db]())
+    assert db.query(HiddenActivityType).count() == 0
