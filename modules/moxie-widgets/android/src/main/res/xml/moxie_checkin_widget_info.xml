@@ -10,4 +10,5 @@
   android:updatePeriodMillis="0"
   android:widgetCategory="home_screen"
   android:description="@string/moxie_checkin_widget_description"
-  android:initialLayout="@layout/glance_default_loading_layout" />
+  android:initialLayout="@layout/glance_default_loading_layout"
+  android:previewLayout="@layout/moxie_checkin_preview" />

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the widget picker shows (Android 12+). A static picture of the widget: keep it in
+     step with Widgets.kt by eye. Only views RemoteViews allows can be used here. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent" android:layout_height="match_parent"
+  android:orientation="vertical" android:gravity="center_vertical"
+  android:background="@drawable/moxie_preview_card" android:padding="8dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+      android:orientation="horizontal" android:gravity="center_vertical">
+      <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_margin="2dp"
+        android:background="@drawable/moxie_preview_running" android:gravity="center" android:text="Running"
+        android:textColor="#FF0A0D2E" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" />
+      <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_margin="2dp"
+        android:background="@drawable/moxie_preview_chip" android:gravity="center" android:text="Weights"
+        android:textColor="#FFEEF1FF" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" />
+      <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_margin="2dp"
+        android:background="@drawable/moxie_preview_chip" android:gravity="center" android:text="Reading"
+        android:textColor="#FFEEF1FF" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" />
+      <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_margin="2dp"
+        android:background="@drawable/moxie_preview_chip" android:gravity="center" android:text="Gaming"
+        android:textColor="#FFEEF1FF" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+      android:orientation="horizontal" android:gravity="center_vertical">
+      <TextView android:layout_width="44dp" android:layout_height="match_parent" android:layout_margin="2dp"
+        android:background="@drawable/moxie_preview_cell" android:gravity="center" android:text="−"
+        android:textColor="#FFEEF1FF" android:textSize="18sp" android:textStyle="bold" android:maxLines="1" />
+      <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+        android:gravity="center" android:text="5 km" android:textColor="#FFEEF1FF" android:textSize="16sp" android:textStyle="bold" />
+      <TextView android:layout_width="44dp" android:layout_height="match_parent" android:layout_margin="2dp"
+        android:background="@drawable/moxie_preview_cell" android:gravity="center" android:text="+"
+        android:textColor="#FFEEF1FF" android:textSize="18sp" android:textStyle="bold" android:maxLines="1" />
+      <TextView android:layout_width="52dp" android:layout_height="match_parent" android:layout_margin="2dp"
+        android:background="@drawable/moxie_preview_cell" android:gravity="center" android:text="km/mi"
+        android:textColor="#FFEEF1FF" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="4dp">
+      <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+        android:orientation="vertical">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Pick an activity, set the amount, Save"
+          android:textColor="#FF9AA3D6" android:textSize="11sp" android:maxLines="1" />
+      </LinearLayout>
+      <TextView android:layout_width="72dp" android:layout_height="34dp" android:layout_margin="0dp"
+        android:background="@drawable/moxie_preview_save" android:gravity="center" android:text="Save"
+        android:textColor="#FF0A0D2E" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" />
+    </LinearLayout>
+</LinearLayout>
