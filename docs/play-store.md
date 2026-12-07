@@ -38,7 +38,8 @@ Overview questions:
 - Does your app collect or share any of the required user data types? **Yes**
 - Is all of the user data collected by your app encrypted in transit? **Yes**
 - Which account creation methods does your app support? **Username and password** and **OAuth** (Google)
-- Account deletion URL: https://moxie-nu.vercel.app/privacy.html#delete
+- Account deletion URL: https://moxie-nu.vercel.app/privacy.html#delete (it explains
+  **Settings → Delete account**, in the app and on the website, which deletes everything at once)
 - Do you provide a way for users to request that some or all of their data is deleted, without
   deleting their account? **Yes** (entries can be deleted in the app)
 

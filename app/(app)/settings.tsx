@@ -116,6 +116,47 @@ function VersionCard() {
   );
 }
 
+/** Deleting the account takes two presses: the first explains what happens, the second does it. */
+function DeleteAccountCard() {
+  const { deleteAccount } = useAuth();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function confirm() {
+    setBusy(true);
+    setError(null);
+    try {
+      await deleteAccount();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Something went wrong');
+      setBusy(false);
+    }
+  }
+
+  const text = { fontSize: 15, color: colors.muted, lineHeight: 22 } as const;
+  return (
+    <Card title="Delete account" delay={360} accent={colors.danger}>
+      {confirming ? (
+        <>
+          <Text style={{ ...text, color: colors.text }}>
+            This permanently deletes your account and every check-in, activity log and custom
+            activity in it, on every device and on the web. It can’t be undone.
+          </Text>
+          <ErrorText message={error} />
+          <Button title="Yes, delete everything" variant="danger" onPress={confirm} busy={busy} />
+          <Button title="Cancel" variant="secondary" onPress={() => setConfirming(false)} disabled={busy} />
+        </>
+      ) : (
+        <>
+          <Text style={text}>Permanently delete your account and all of your data.</Text>
+          <Button title="Delete account" variant="danger" onPress={() => setConfirming(true)} />
+        </>
+      )}
+    </Card>
+  );
+}
+
 export default function SettingsScreen() {
   const { state, signOut } = useAuth();
   return (
@@ -129,6 +170,7 @@ export default function SettingsScreen() {
         </Card>
         {MoxieWidgets.available && <WidgetsCard />}
         {Platform.OS !== 'web' && <VersionCard />}
+        <DeleteAccountCard />
       </View>
     </ScrollView>
   );

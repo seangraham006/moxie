@@ -17,6 +17,8 @@ type AuthContextValue = {
   register: (email: string, password: string) => Promise<void>;
   signInWithGoogle: (idToken: string) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Deletes the account and all its data on the server, then signs out on this device. */
+  deleteAccount: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -68,6 +70,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setSession(null);
         setState({ status: 'signedOut' });
         if (stored) await api.logout(stored).catch(() => {});
+      },
+      deleteAccount: async () => {
+        // Server first: if it fails, nothing on this device has changed and the user can retry.
+        await authed('/auth/me', null, { method: 'DELETE' });
+        // The server has already deleted the widget token, so only the device's copy is left.
+        MoxieWidgets.clear();
+        await googleSignOut();
+        await clearRefreshToken();
+        setSession(null);
+        setState({ status: 'signedOut' });
       },
     }),
     [state, establish],

@@ -1,12 +1,12 @@
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 
 from app.config import get_settings
 from app.deps import CurrentUser, DbSession
-from app.models import RefreshToken, User, WidgetToken
+from app.models import ActivityLog, ActivityType, CheckIn, RefreshToken, User, WidgetToken
 from app.google import GoogleTokenError, verify_google_id_token
 from app.schemas import Credentials, GoogleSignIn, RefreshRequest, TokenPair, UserOut
 from app.security import (
@@ -155,3 +155,17 @@ def logout(body: RefreshRequest, db: DbSession) -> None:
 @router.get("/me", response_model=UserOut)
 def me(user: CurrentUser) -> User:
     return user
+
+
+@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+def delete_account(user: CurrentUser, db: DbSession) -> None:
+    """Deletes the account and everything in it, at once and for good.
+
+    The foreign keys cascade too; deleting each table explicitly doesn't rely on that (SQLite
+    only enforces them when asked). Widget tokens can't reach this: CurrentUser takes access
+    tokens only, and the user's widget tokens are deleted with the account.
+    """
+    for model in (ActivityLog, CheckIn, ActivityType, WidgetToken, RefreshToken):
+        db.execute(delete(model).where(model.user_id == user.id))
+    db.delete(user)
+    db.commit()

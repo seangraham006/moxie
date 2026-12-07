@@ -199,3 +199,31 @@ def test_refresh_token_reuse_also_revokes_widget_tokens(client):
     assert client.post("/auth/refresh", json=body).status_code == 200
     assert client.post("/auth/refresh", json=body).status_code == 401  # replay
     assert client.post("/check-ins", json={"mood": 3, "mental_fatigue": 3}, headers=widget).status_code == 401
+
+
+def test_delete_account_removes_everything_and_only_for_that_user(client, alice, bob):
+    for who in (alice, bob):
+        client.post("/check-ins", json={"mood": 4, "mental_fatigue": 2}, headers=who)
+        custom = client.post("/activity-types", json={"name": "Yoga", "measure": "duration"}, headers=who).json()
+        client.post("/activity-logs", json={"activity_type_id": custom["id"], "value": 30, "unit": "min"}, headers=who)
+    widget = {"Authorization": f"Bearer {client.post('/widget-tokens', headers=alice).json()['token']}"}
+
+    # The widget token can't delete the account.
+    assert client.delete("/auth/me", headers=widget).status_code == 401
+    assert client.delete("/auth/me").status_code == 401
+
+    assert client.delete("/auth/me", headers=alice).status_code == 204
+    # Alice's sign-in, widget token and password no longer work; the email is free again.
+    assert client.get("/auth/me", headers=alice).status_code == 401
+    assert client.post("/check-ins", json={"mood": 3, "mental_fatigue": 3}, headers=widget).status_code == 401
+    login = {"email": "alice@example.com", "password": "correct horse battery"}
+    assert client.post("/auth/login", json=login).status_code == 401
+    again = make_user(client, "alice@example.com")
+    assert client.get("/check-ins", headers=again).json() == []
+    assert client.get("/activity-logs", headers=again).json() == []
+    assert "Yoga" not in [t["name"] for t in client.get("/activity-types", headers=again).json()]
+
+    # Bob is untouched.
+    assert len(client.get("/check-ins", headers=bob).json()) == 1
+    assert len(client.get("/activity-logs", headers=bob).json()) == 1
+    assert "Yoga" in [t["name"] for t in client.get("/activity-types", headers=bob).json()]
