@@ -152,7 +152,7 @@ to the `main` branch:
 the workflow puts the website and API back on the deployment that was live before, and confirms
 the site serves it. The database stays migrated, which is why migrations must work with the
 running API. To test it: Actions → Deploy → Run workflow with *Test only: fail on purpose after
-deploying*.
+deploying*, or push a commit whose message contains `[test rollback]`.
 
 **Who can use Moxie** is set per environment by `ALLOWED_EMAILS`. Only those addresses can create
 an account (password or Google sign-in) and add or change entries; anyone else who already has

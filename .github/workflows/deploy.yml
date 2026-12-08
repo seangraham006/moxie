@@ -220,8 +220,9 @@ jobs:
           echo "::error::$SITE still lets an address that isn't on ALLOWED_EMAILS sign up (or didn't answer 403). Check the variable in the $STAGE environment isn't blank, then re-run."
           exit 1
 
+      # Manual run with fail_after_deploy, or a push whose commit message has "[test rollback]".
       - name: Fail on purpose (testing the rollback)
-        if: inputs.fail_after_deploy
+        if: inputs.fail_after_deploy || contains(github.event.head_commit.message, '[test rollback]')
         run: |
           echo "::error::Failing on purpose (fail_after_deploy), so the website and API should roll back"
           exit 1
