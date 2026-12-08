@@ -25,6 +25,10 @@ on:
         type: choice
         options: [auto, update, build, bundle, skip]
         default: auto
+      fail_after_deploy:
+        description: "Test only: fail on purpose after deploying, to check the website and API roll back"
+        type: boolean
+        default: false
 
 # One release at a time per environment, in order; a newer push waits rather than cancelling a
 # half-done one.
@@ -89,9 +93,10 @@ jobs:
       - name: Check configuration
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          # Who may use Moxie (see backend/app/config.py). Required, so a missing variable can
-          # never open sign-up to everyone.
-          ALLOWED_EMAILS: ${{ vars.ALLOWED_EMAILS }}
+          # Who may use Moxie (see backend/app/config.py). A secret, so testers' addresses stay
+          # private (masked in logs, unreadable in GitHub). Required, so a missing one can never
+          # open sign-up to everyone.
+          ALLOWED_EMAILS: ${{ secrets.ALLOWED_EMAILS }}
         run: |
           missing=""
           for name in VERCEL_TOKEN EXPO_TOKEN DATABASE_URL VERCEL_ORG_ID VERCEL_PROJECT_ID ALLOWED_EMAILS; do
@@ -133,7 +138,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           CORS_ORIGINS: ${{ secrets.CORS_ORIGINS }}
-          ALLOWED_EMAILS: ${{ vars.ALLOWED_EMAILS }}
+          ALLOWED_EMAILS: ${{ secrets.ALLOWED_EMAILS }}
         run: |
           for name in DATABASE_URL JWT_SECRET CORS_ORIGINS ALLOWED_EMAILS; do
             if [ -z "${!name}" ]; then
@@ -145,9 +150,36 @@ jobs:
             echo "$name: copied to Vercel"
           done
 
+      # What the site serves now, so a failed release can go back to it (see the last step).
+      - name: Note the live deployment
+        id: previous
+        run: |
+          id=$(npx -y "$VERCEL_CLI" inspect "${SITE#https://}" --json --token "$VERCEL_TOKEN" | jq -r '.id // .uid // empty') || id=""
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          echo "Live before this release: ${id:-unknown (no rollback possible)}"
+
       - name: Deploy the website and API
+        id: deploy
         run: |
           url=$(npx -y "$VERCEL_CLI" deploy --prod --yes --token "$VERCEL_TOKEN")
+          id=$(npx -y "$VERCEL_CLI" inspect "$url" --json --token "$VERCEL_TOKEN" | jq -r '.id // .uid')
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          # After a rollback Vercel stops moving the domain to new deployments by itself, and
+          # even normally the switch can lag. Promote if needed, and wait until the site serves
+          # this deployment, so the checks below test the new code, not the old.
+          for attempt in $(seq 1 12); do
+            live=$(npx -y "$VERCEL_CLI" inspect "${SITE#https://}" --json --token "$VERCEL_TOKEN" | jq -r '.id // .uid')
+            [ "$live" = "$id" ] && break
+            if [ "$attempt" = 3 ]; then
+              echo "The site still serves $live; promoting $id"
+              npx -y "$VERCEL_CLI" promote "$id" --yes --token "$VERCEL_TOKEN" || true
+            fi
+            sleep 5
+          done
+          if [ "$live" != "$id" ]; then
+            echo "::error::$SITE still serves $live, not the new deployment $id"
+            exit 1
+          fi
           echo "Website and API: $SITE (deployment $url)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check the live API
@@ -185,6 +217,12 @@ jobs:
             sleep 15
           done
           echo "::error::$SITE still lets an address that isn't on ALLOWED_EMAILS sign up (or didn't answer 403). Check the variable in the $STAGE environment isn't blank, then re-run."
+          exit 1
+
+      - name: Fail on purpose (testing the rollback)
+        if: inputs.fail_after_deploy
+        run: |
+          echo "::error::Failing on purpose (fail_after_deploy), so the website and API should roll back"
           exit 1
 
       - name: Decide how to ship the phone app
@@ -280,3 +318,29 @@ jobs:
       - name: Nothing to ship to phones
         if: steps.app.outputs.action == 'skip'
         run: echo "Phone app - no app changes in this release." >> "$GITHUB_STEP_SUMMARY"
+
+      # Any failure after the deploy started puts the website and API back on the deployment
+      # that was live before. The database stays migrated: migrations are written to work with
+      # the API that's already running (see README), so the old code still works with it.
+      - name: Roll the website and API back
+        if: failure() && steps.previous.outputs.id != '' && steps.deploy.conclusion != 'skipped'
+        env:
+          PREVIOUS: ${{ steps.previous.outputs.id }}
+        run: |
+          live=$(npx -y "$VERCEL_CLI" inspect "${SITE#https://}" --json --token "$VERCEL_TOKEN" | jq -r '.id // .uid')
+          if [ "$live" = "$PREVIOUS" ]; then
+            echo "The site already serves the previous deployment ($PREVIOUS); nothing to roll back."
+            exit 0
+          fi
+          npx -y "$VERCEL_CLI" rollback "$PREVIOUS" --yes --timeout 3m --token "$VERCEL_TOKEN"
+          for _ in $(seq 1 12); do
+            live=$(npx -y "$VERCEL_CLI" inspect "${SITE#https://}" --json --token "$VERCEL_TOKEN" | jq -r '.id // .uid')
+            if [ "$live" = "$PREVIOUS" ]; then
+              echo "::warning::Release failed; $SITE rolled back to $PREVIOUS"
+              echo "Website and API: release failed, **rolled back** to the previous deployment ($PREVIOUS)" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Rollback requested but $SITE serves $live, not $PREVIOUS"
+          exit 1

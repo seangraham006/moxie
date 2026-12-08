@@ -146,14 +146,20 @@ to the `main` branch:
 | `JWT_SECRET`, `CORS_ORIGINS` | secret, optional | copied to Vercel when set; otherwise Vercel's value stays |
 | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | variable (or secret) | which Vercel project to deploy |
 | `PLAY_SUBMIT` | variable, optional | `true` sends new builds to Google Play instead of making an APK |
-| `ALLOWED_EMAILS` | variable (not a secret), **required** | who may use Moxie (comma-separated emails), copied to Vercel; see below |
+| `ALLOWED_EMAILS` | **secret**, required | who may use Moxie (comma-separated emails), copied to Vercel; see below |
+
+**If a release fails after deploying** (the live API or invite-only check, or a phone app step),
+the workflow puts the website and API back on the deployment that was live before, and confirms
+the site serves it. The database stays migrated, which is why migrations must work with the
+running API. To test it: Actions → Deploy → Run workflow with *Test only: fail on purpose after
+deploying*.
 
 **Who can use Moxie** is set per environment by `ALLOWED_EMAILS`. Only those addresses can create
 an account (password or Google sign-in) and add or change entries; anyone else who already has
 an account can still sign in to read, download or delete their data. The workflow refuses to
 deploy without it, so sign-up can't open to everyone by accident. Keep each Google Play app's
-tester list (Play Console → Internal testing → Testers) the same as its environment's list. Each
-environment also has three test accounts (`moxie.<prod|staging>.testerN@example.com`) on its
+tester list (Play Console → Internal testing → Testers) the same as its environment's list. It's a secret so testers' addresses
+stay private. Each environment also has three test accounts (`moxie.<prod|staging>.testerN@example.com`) on its
 list; their passwords are in the git-ignored `TEST-USERS.md` in the Codespace.
 
 To change a production setting, change it in GitHub and re-run the workflow; GitHub overwrites
