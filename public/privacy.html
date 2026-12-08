@@ -48,8 +48,10 @@ described here. Contact: <a href="mailto:seangraham006@gmail.com">seangraham006@
   <li><strong>Sign-in sessions:</strong> security tokens that keep you signed in, stored as
     hashes, plus a separate key for the widgets that can only add entries.</li>
 </ul>
-<p>Moxie does not collect your location, contacts, photos, device identifiers or advertising
-ID, and contains no ads or third-party analytics or tracking.</p>
+<p>Moxie does not collect your location, contacts, photos, device hardware identifiers or
+advertising ID, and contains no ads or third-party analytics or tracking. The only identifier
+besides your account is a random ID for each installation of the app, used to deliver app
+updates (see Expo, below).</p>
 
 <h2>Why, and on what legal basis</h2>
 <ul>
@@ -123,8 +125,10 @@ processing terms:</p>
   <li><strong>Vercel</strong> hosts the website and API (London region). Like most web hosts,
     it keeps short-lived request logs, which include IP addresses.</li>
   <li><strong>Google</strong> handles "Sign in with Google", if you use it.</li>
-  <li><strong>Expo</strong> delivers app updates: the app checks Expo's servers for a newer
-    version when it opens. No account or health data is sent.</li>
+  <li><strong>Expo</strong> delivers app updates: when the app opens it checks Expo's servers
+    for a newer version, sending a random ID for that installation (not linked to your account),
+    which Expo uses to deliver updates and count how many installations have each version. No
+    account or health data is sent.</li>
 </ul>
 
 <h2>Security</h2>

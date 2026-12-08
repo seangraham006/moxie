@@ -11,7 +11,7 @@
 #
 #             | production                  | staging
 # Website/API | https://moxie-nu.vercel.app | https://moxie-staging-three.vercel.app (own Vercel project)
-# Phone app   | Moxie, com.moxie.app        | Moxie Dev, com.moxie.app.dev (APP_VARIANT=staging, app.config.ts)
+# Phone app   | Moxie, app.moxietracker     | Moxie Dev, app.moxietracker.dev (APP_VARIANT=staging, app.config.ts)
 # Updates     | channel production          | channel staging
 name: Deploy
 
@@ -89,9 +89,12 @@ jobs:
       - name: Check configuration
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          # Who may use Moxie (see backend/app/config.py). Required, so a missing variable can
+          # never open sign-up to everyone.
+          ALLOWED_EMAILS: ${{ vars.ALLOWED_EMAILS }}
         run: |
           missing=""
-          for name in VERCEL_TOKEN EXPO_TOKEN DATABASE_URL VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+          for name in VERCEL_TOKEN EXPO_TOKEN DATABASE_URL VERCEL_ORG_ID VERCEL_PROJECT_ID ALLOWED_EMAILS; do
             [ -n "${!name}" ] || missing="$missing $name"
           done
           if [ -n "$missing" ]; then
@@ -130,8 +133,9 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           CORS_ORIGINS: ${{ secrets.CORS_ORIGINS }}
+          ALLOWED_EMAILS: ${{ vars.ALLOWED_EMAILS }}
         run: |
-          for name in DATABASE_URL JWT_SECRET CORS_ORIGINS; do
+          for name in DATABASE_URL JWT_SECRET CORS_ORIGINS ALLOWED_EMAILS; do
             if [ -z "${!name}" ]; then
               echo "$name: not set in GitHub, keeping Vercel's value"
               continue

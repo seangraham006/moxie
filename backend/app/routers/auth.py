@@ -30,6 +30,12 @@ def _invalid_refresh() -> HTTPException:
     return HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid refresh token")
 
 
+def _require_invited(email: str) -> None:
+    """New accounts only for addresses on the allowlist (ALLOWED_EMAILS)."""
+    if not get_settings().email_allowed(email):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Moxie is invite-only for now")
+
+
 def _issue_tokens(db: DbSession, user: User) -> TokenPair:
     settings = get_settings()
     token, token_hash = new_refresh_token()
@@ -50,6 +56,7 @@ def _issue_tokens(db: DbSession, user: User) -> TokenPair:
 
 @router.post("/register", response_model=TokenPair, status_code=status.HTTP_201_CREATED)
 def register(body: Credentials, db: DbSession) -> TokenPair:
+    _require_invited(body.email)
     user = User(email=body.email, password_hash=hash_password(body.password))
     db.add(user)
     try:
@@ -88,6 +95,7 @@ def google_sign_in(body: GoogleSignIn, db: DbSession) -> TokenPair:
                 status.HTTP_409_CONFLICT, "This email is linked to a different Google account"
             )
         if user is None:
+            _require_invited(email)
             user = User(email=email, password_hash=None, google_sub=sub)
             db.add(user)
         else:

@@ -6,6 +6,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.db import get_db
 from app.models import User, WidgetToken
 from app.security import decode_access_token, hash_refresh_token
@@ -66,6 +67,11 @@ UserOrWidget = Annotated[User, Depends(get_user_or_widget)]
 
 
 def _require_consent(user: User) -> User:
+    if not get_settings().email_allowed(user.email):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "Your access to Moxie has ended. You can still download or delete your data in Settings.",
+        )
     if user.health_consent_at is None:
         raise HTTPException(
             status.HTTP_403_FORBIDDEN,
@@ -83,6 +89,7 @@ def get_consented_user_or_widget(user: UserOrWidget) -> User:
 
 
 # For adding or changing health data (check-ins and activity logs): GDPR article 9 needs the
-# user's explicit consent first. Reading and deleting stay open, so users keep their rights.
+# user's explicit consent first, and the user must still be on the allowlist (ALLOWED_EMAILS).
+# Reading, exporting and deleting stay open, so users keep their rights.
 ConsentedUser = Annotated[User, Depends(get_consented_user)]
 ConsentedUserOrWidget = Annotated[User, Depends(get_consented_user_or_widget)]

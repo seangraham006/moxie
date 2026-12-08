@@ -17,7 +17,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     scheme: 'moxie-dev',
     android: {
       ...base.android,
-      package: 'com.moxie.app.dev',
+      package: 'app.moxietracker.dev',
       // A plain orange background instead of the night sky, to tell the two icons apart.
       adaptiveIcon: {
         ...base.android?.adaptiveIcon,

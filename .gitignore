@@ -56,3 +56,6 @@ COPY-ME.md
 
 # Python bytecode (the Vercel API entry point lives outside backend/)
 __pycache__/
+
+# Test accounts and their passwords (written by Claude; never commit)
+TEST-USERS.md

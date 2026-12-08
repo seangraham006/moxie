@@ -13,3 +13,7 @@ backend/*.db
 modules/moxie-widgets/android/build
 modules/moxie-widgets/android/.gradle
 .vercel
+
+# Local notes that may hold credentials
+COPY-ME.md
+TEST-USERS.md

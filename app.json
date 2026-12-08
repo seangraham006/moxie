@@ -5,8 +5,13 @@
     "scheme": "moxie",
     "version": "1.0.0",
     "android": {
-      "package": "com.moxie.app",
+      "package": "app.moxietracker",
       "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundImage": "./assets/adaptive-background.png",

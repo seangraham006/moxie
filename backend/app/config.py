@@ -25,6 +25,16 @@ class Settings(BaseSettings):
     # OAuth client IDs whose Google ID tokens are accepted (JSON list). Empty disables Google sign-in.
     # Client IDs are public; this is Moxie's Google "Web application" client, also used by Android.
     google_client_ids: list[str] = ["384549552006-3lasaecih7madmlq2k0irf4h0uqq49u7.apps.googleusercontent.com"]
+    # Who may use Moxie: email addresses separated by commas, spaces or new lines. Only these can
+    # create an account (password or Google) and add or change health data; others who already
+    # have an account can still sign in to read, download or delete their data. Empty: anyone
+    # (local development and tests). Deployed copies get it from the GitHub environment's
+    # ALLOWED_EMAILS variable, which the release workflow requires.
+    allowed_emails: str = ""
+
+    def email_allowed(self, email: str) -> bool:
+        allowed = {e.strip().lower() for e in self.allowed_emails.replace(",", " ").split() if e.strip()}
+        return not allowed or email.strip().lower() in allowed
 
     @property
     def sqlalchemy_url(self) -> str:
