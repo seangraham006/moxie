@@ -248,8 +248,13 @@ jobs:
           ACTION: ${{ steps.app.outputs.action }}
           PLAY_SUBMIT: ${{ vars.PLAY_SUBMIT }}
         run: |
-          if [ "$STAGE" = staging ]; then
-            [ "$ACTION" = bundle ] && { echo "::error::Play bundles are for production only"; exit 1; }
+          if [ "$STAGE" = staging ] && [ "$ACTION" = bundle ]; then
+            args="--profile store-staging"; what="Moxie Dev Play bundle (not submitted)"
+            next="download the .aab and upload it in Play Console (Moxie Dev)"
+          elif [ "$STAGE" = staging ] && [ "$PLAY_SUBMIT" = true ]; then
+            args="--profile store-staging --auto-submit"; what="Moxie Dev Play bundle"
+            next="it goes to Moxie Dev's internal testing track when built, and phones update from Play"
+          elif [ "$STAGE" = staging ]; then
             args="--profile staging"; what="Moxie Dev APK"
             next="**install it** when it's ready"
           elif [ "$ACTION" = bundle ]; then

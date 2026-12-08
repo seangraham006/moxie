@@ -28,10 +28,27 @@
       "android": {
         "buildType": "apk"
       }
+    },
+    "store-staging": {
+      "distribution": "store",
+      "channel": "staging",
+      "autoIncrement": true,
+      "env": {
+        "APP_VARIANT": "staging"
+      },
+      "android": {
+        "buildType": "app-bundle"
+      }
     }
   },
   "submit": {
     "store": {
+      "android": {
+        "track": "internal",
+        "releaseStatus": "completed"
+      }
+    },
+    "store-staging": {
       "android": {
         "track": "internal",
         "releaseStatus": "completed"
