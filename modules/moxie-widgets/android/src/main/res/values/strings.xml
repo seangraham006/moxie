@@ -2,7 +2,7 @@
 <resources>
   <!-- The "checkin" names are kept from when this widget recorded mood too. -->
   <string name="moxie_checkin_widget_label">Moxie energy</string>
-  <string name="moxie_checkin_widget_description">A slim row: tap your energy (1–5) and it\'s saved, without opening the app.</string>
+  <string name="moxie_checkin_widget_description">A slim row: tap your energy (1–5) and it\'s saved, without opening the app. The text beside it confirms each tap.</string>
   <string name="moxie_activity_widget_label">Moxie activity</string>
-  <string name="moxie_activity_widget_description">Log running, weights, reading or gaming, and whether it raised or lowered your energy, without opening the app.</string>
+  <string name="moxie_activity_widget_description">Pick running, weights, reading or gaming from the list, set the amount, then tap how it left your energy to save it, without opening the app.</string>
 </resources>

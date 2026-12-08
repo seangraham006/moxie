@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- What the widget picker shows (Android 12+). A static picture of the energy widget
-     (CheckInContent in Widgets.kt): keep it in step by eye. Only views RemoteViews allows. -->
+     (CheckInContent in Widgets.kt): keep it in step by eye. Only views RemoteViews allows.
+     No score is highlighted: the widget never colours one in. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   android:layout_width="match_parent" android:layout_height="match_parent"
   android:orientation="horizontal" android:gravity="center_vertical"
   android:background="@drawable/moxie_preview_card" android:paddingHorizontal="10dp" android:paddingVertical="6dp">
-    <LinearLayout android:layout_width="64dp" android:layout_height="wrap_content" android:orientation="vertical">
+    <LinearLayout android:layout_width="76dp" android:layout_height="wrap_content" android:orientation="vertical">
       <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Energy"
         android:textColor="#FFEEF1FF" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" />
-      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="08:30"
+      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Last 08:30"
         android:textColor="#FF9AA3D6" android:textSize="11sp" android:maxLines="1" />
     </LinearLayout>
     <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_margin="2dp"
@@ -21,8 +22,8 @@
       android:background="@drawable/moxie_preview_cell" android:gravity="center" android:text="3"
       android:textColor="#FFEEF1FF" android:textSize="16sp" android:textStyle="bold" android:maxLines="1" />
     <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_margin="2dp"
-      android:background="@drawable/moxie_preview_energy" android:gravity="center" android:text="4"
-      android:textColor="#FF0A0D2E" android:textSize="16sp" android:textStyle="bold" android:maxLines="1" />
+      android:background="@drawable/moxie_preview_cell" android:gravity="center" android:text="4"
+      android:textColor="#FFEEF1FF" android:textSize="16sp" android:textStyle="bold" android:maxLines="1" />
     <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_margin="2dp"
       android:background="@drawable/moxie_preview_cell" android:gravity="center" android:text="5"
       android:textColor="#FFEEF1FF" android:textSize="16sp" android:textStyle="bold" android:maxLines="1" />

@@ -12,8 +12,8 @@ edit and chart everything in the app or on the web.
 
 | Where | Feature |
 |---|---|
-| Energy widget (4×1) | Tap your energy 1–5 (5 is best) and it's saved. As often as you like; each entry is timestamped. |
-| Activity widget | Pick Running (km/mi), Weights (intensity 1–5), Reading or Gaming (time, 15-min steps), set the amount, then save by tapping how it changed your energy (less / no change / more). |
+| Energy widget (4×1) | Tap your energy 1–5 (5 is best) and it's saved: the text beside the scores shows "Saving…", then "Saved" and whether it has uploaded. As often as you like; each entry is timestamped. |
+| Activity widget (2×3) | Pick Running (km/mi: tap the amount to switch), Weights (intensity 1–5), Reading or Gaming (time, 15-min steps) from a scrolling list, set the amount, then save by tapping how it changed your energy (less / same / more). |
 | App / web: Log | Today at a glance (energy check-ins, activities; tap one to log it again), then the energy check-in and activity entry (which also asks how it changed your energy). Both can be dated earlier: 1 h or 3 h ago, earlier today or yesterday (the API accepts up to 7 days back). |
 | App / web: Insights | What gives you energy and what drains you: per activity, your own answers, the measured change in energy in the 4 h after it, and energy on days with vs without it (shown once there's enough data). Also energy by time of day, your check-in streak, and average energy vs the previous period. |
 | App / web: History | Daily energy chart with each day's range, per-activity charts, a "compare everything" chart (tap a name to hide its line), and entries grouped by day; tap one to edit or delete it. Ranges: 7 / 30 / 90 / 365 days. |
