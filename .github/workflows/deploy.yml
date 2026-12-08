@@ -154,7 +154,7 @@ jobs:
       - name: Note the live deployment
         id: previous
         run: |
-          id=$(npx -y "$VERCEL_CLI" inspect "${SITE#https://}" --json --token "$VERCEL_TOKEN" | jq -r '.id // .uid // empty') || id=""
+          id=$(scripts/vercel-ids.sh live "$SITE") || id=""
           echo "id=$id" >> "$GITHUB_OUTPUT"
           echo "Live before this release: ${id:-unknown (no rollback possible)}"
 
@@ -162,13 +162,14 @@ jobs:
         id: deploy
         run: |
           url=$(npx -y "$VERCEL_CLI" deploy --prod --yes --token "$VERCEL_TOKEN")
-          id=$(npx -y "$VERCEL_CLI" inspect "$url" --json --token "$VERCEL_TOKEN" | jq -r '.id // .uid')
+          id=$(scripts/vercel-ids.sh deployment "$url")
           echo "id=$id" >> "$GITHUB_OUTPUT"
+          echo "New deployment: $id"
           # After a rollback Vercel stops moving the domain to new deployments by itself, and
           # even normally the switch can lag. Promote if needed, and wait until the site serves
           # this deployment, so the checks below test the new code, not the old.
           for attempt in $(seq 1 12); do
-            live=$(npx -y "$VERCEL_CLI" inspect "${SITE#https://}" --json --token "$VERCEL_TOKEN" | jq -r '.id // .uid')
+            live=$(scripts/vercel-ids.sh live "$SITE") || live=""
             [ "$live" = "$id" ] && break
             if [ "$attempt" = 3 ]; then
               echo "The site still serves $live; promoting $id"
@@ -327,14 +328,14 @@ jobs:
         env:
           PREVIOUS: ${{ steps.previous.outputs.id }}
         run: |
-          live=$(npx -y "$VERCEL_CLI" inspect "${SITE#https://}" --json --token "$VERCEL_TOKEN" | jq -r '.id // .uid')
+          live=$(scripts/vercel-ids.sh live "$SITE") || live=""
           if [ "$live" = "$PREVIOUS" ]; then
             echo "The site already serves the previous deployment ($PREVIOUS); nothing to roll back."
             exit 0
           fi
           npx -y "$VERCEL_CLI" rollback "$PREVIOUS" --yes --timeout 3m --token "$VERCEL_TOKEN"
           for _ in $(seq 1 12); do
-            live=$(npx -y "$VERCEL_CLI" inspect "${SITE#https://}" --json --token "$VERCEL_TOKEN" | jq -r '.id // .uid')
+            live=$(scripts/vercel-ids.sh live "$SITE") || live=""
             if [ "$live" = "$PREVIOUS" ]; then
               echo "::warning::Release failed; $SITE rolled back to $PREVIOUS"
               echo "Website and API: release failed, **rolled back** to the previous deployment ($PREVIOUS)" >> "$GITHUB_STEP_SUMMARY"
