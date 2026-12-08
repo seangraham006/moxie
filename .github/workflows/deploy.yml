@@ -224,7 +224,7 @@ jobs:
       - name: Fail on purpose (testing the rollback)
         if: inputs.fail_after_deploy || contains(github.event.head_commit.message, '[test rollback]')
         run: |
-          echo "::error::Failing on purpose (fail_after_deploy), so the website and API should roll back"
+          echo "::error::Failing on purpose (rollback test), so the website and API should roll back"
           exit 1
 
       - name: Decide how to ship the phone app
