@@ -23,7 +23,7 @@
 <body>
 <main>
 <h1>Moxie privacy policy</h1>
-<p class="muted">Effective 7 December 2026</p>
+<p class="muted">Effective 8 December 2026</p>
 
 <p>Moxie is a personal tracker for energy and activities, with an Android app,
 home-screen widgets and a website. This policy explains what Moxie stores, why, where, and the
@@ -49,7 +49,7 @@ described here. Contact: <a href="mailto:seangraham006@gmail.com">seangraham006@
     hashes, plus a separate key for the widgets that can only add entries.</li>
 </ul>
 <p>Moxie does not collect your location, contacts, photos, device identifiers or advertising
-ID, contains no ads or analytics, and makes no automated decisions about you.</p>
+ID, and contains no ads or third-party analytics or tracking.</p>
 
 <h2>Why, and on what legal basis</h2>
 <ul>
@@ -58,12 +58,35 @@ ID, contains no ads or analytics, and makes no automated decisions about you.</p
   <li><strong>Your energy and activity data</strong> can reveal information about your
     health, which GDPR treats as special category data. Moxie stores it only with your
     <strong>explicit consent</strong> (articles 6(1)(a) and 9(2)(a)), which the app asks for
-    before you can record anything. It is used only to show you your own history and charts.</li>
+    before you can record anything. It is used to show you your history, charts and insights,
+    and to analyse and predict your patterns, as described below.</li>
   <li><strong>Security records</strong> (sign-in sessions, and the hosting provider's short-lived
     request logs) are kept to keep your account and the service secure (article 6(1)(f),
     legitimate interests).</li>
 </ul>
-<p>Moxie never sells your data, shares it for advertising, or uses it to profile you.</p>
+<h2>How Moxie analyses your data</h2>
+<p>Moxie analyses your energy and activity entries automatically to model your patterns over
+time: for example, how your energy changes through the day, which activities tend to raise or
+lower it, and how your habits and energy levels develop. It uses these models to
+<strong>predict your future energy levels and behaviour</strong>, such as how you are likely to
+feel later or how an activity is likely to affect you.</p>
+<p><strong>Your models are yours alone.</strong> Each person's patterns are learned only from
+their own entries. Moxie does not pool data across users, does not train shared models on
+anyone's data, and does not use your data to make predictions for anyone else. If you delete
+your entries or your account, what was learned from them goes too.</p>
+<p>Under GDPR this is <strong>profiling</strong>: automated processing that evaluates and predicts
+aspects of your health and behaviour. Moxie does it only to give you these insights, under the
+same explicit consent as above, and:</p>
+<ul>
+  <li>the results are <strong>shown only to you</strong>, and are never shared, sold or used for
+    advertising or marketing;</li>
+  <li>they are information for you, not decisions about you: Moxie makes no automated decisions
+    that have legal or similarly significant effects on you;</li>
+  <li>predictions are estimates based on your own entries, can be wrong, and are not medical
+    advice;</li>
+  <li>you can stop it by withdrawing your consent (see <a href="#rights">Your rights</a>).</li>
+</ul>
+<p>Moxie never sells your data or shares it for advertising.</p>
 
 <h2>Where it is stored</h2>
 <p>Your account and entries are stored in a database in <strong>London, UK</strong>, and the
@@ -71,10 +94,25 @@ website and API that read and write them also run in London. A few services run 
 companies are involved (listed below); where they process data outside the UK, they do so under
 the UK–US data bridge or standard contractual clauses.</p>
 
-<h2>On your phone</h2>
-<p>Entries saved from a widget while you are offline wait on your phone until they can be
-uploaded, then are removed from the queue. The widget's key is encrypted with an Android
-Keystore key and is deleted when you sign out.</p>
+<h2>On your phone or computer</h2>
+<p>So that Moxie keeps working without a connection, some data is also kept on your device:</p>
+<ul>
+  <li><strong>Entries saved offline</strong>, from the app, the website or a widget, wait on
+    your device until they can be uploaded, then are removed from it.</li>
+  <li><strong>Your account details</strong> (email address and when you gave consent) and your
+    <strong>list of activities</strong> (including the names of custom ones), so the app can
+    open and you can log entries while offline.</li>
+  <li><strong>Sign-in keys:</strong> the token that keeps you signed in and, if you enable
+    them, the widgets' key.</li>
+  <li>The <strong>website's own files</strong> (code and images, no personal data), so the
+    site opens offline.</li>
+</ul>
+<p>In the Android app this data is encrypted with an Android Keystore key. On the website it is
+kept in your browser's storage for this site, which isn't encrypted by Moxie: anyone who can use
+your browser profile could read it, so sign out on shared computers.</p>
+<p><strong>Signing out</strong> removes all of it from that device. Before it does, Moxie tries
+to upload entries saved offline, and warns you if any would be lost. Deleting your account
+also removes it from the device you delete it on.</p>
 
 <h2>Services Moxie relies on</h2>
 <p>These companies process data on Moxie's behalf, only to run the service, under data
@@ -106,7 +144,7 @@ immediately and can't be recovered. If you can't sign in, email
 signed up with, and your account will be deleted within 30 days. Deleted data may remain in
 the database host's routine backups for a short time, until they are overwritten.</p>
 
-<h2>Your rights</h2>
+<h2 id="rights">Your rights</h2>
 <p>You have the right to:</p>
 <ul>
   <li><strong>Access and portability:</strong> get a copy of your data. Use
@@ -115,9 +153,10 @@ the database host's routine backups for a short time, until they are overwritten
   <li><strong>Rectification:</strong> correct your entries, by editing them in the app.</li>
   <li><strong>Erasure:</strong> delete entries, or your whole account, as described above.</li>
   <li><strong>Withdraw consent</strong> at any time, by deleting your health data or your
-    account. This doesn't affect anything done with your consent before you withdrew it.</li>
+    account. This stops all analysis and prediction of your data, and doesn't affect anything
+    done with your consent before you withdrew it.</li>
   <li><strong>Restriction and objection:</strong> ask Moxie to stop or limit processing your
-    data.</li>
+    data, including the analysis and predictions described above.</li>
   <li><strong>Complain</strong> to a data protection authority: in the UK, the Information
     Commissioner's Office (<a href="https://ico.org.uk/make-a-complaint/">ico.org.uk</a>), or the
     authority where you live in the EU.</li>
@@ -131,7 +170,8 @@ one month.</p>
 
 <h2>Changes</h2>
 <p>If this policy changes, the new version will be posted here with a new effective date, and
-significant changes will be shown in the app.</p>
+significant changes will be shown in the app. If Moxie starts using your health data in a new
+way, the app asks for your consent again first; until you agree, it isn't used that way.</p>
 </main>
 </body>
 </html>

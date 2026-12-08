@@ -39,6 +39,11 @@ TextView, ImageView…). Adding a new widget means adding a provider in `res/xml
   user data, and to `DELETE /auth/me`.
 - **Health data needs consent:** endpoints that add or change check-ins, activity logs or
   custom activities use `ConsentedUser` / `ConsentedUserOrWidget` (app/deps.py).
+- **Consent is versioned:** consent only covers the wording the user agreed to. If a change uses
+  health data in a new way (as modelling and prediction did for version 2), update the consent
+  screen and the privacy policy, and raise `CONSENT_VERSION` (src/auth/consent.ts) and
+  `CURRENT_CONSENT_VERSION` (backend/app/schemas.py) together, so everyone is asked again.
+  Features that model or predict must check `health_consent_version >= 2`.
 - **Local settings:** the backend reads `.env.staging` by default and `.env.prod` only with
   `MOXIE_ENV=prod` (backend/app/config.py). For throwaway local testing, override
   `DATABASE_URL` with a SQLite file (`sqlite:////path/to/local.db`) and run `alembic upgrade head`.

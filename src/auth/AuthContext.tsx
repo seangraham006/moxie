@@ -5,6 +5,7 @@ import { authed, restoreOfflineSession, setExpiredHandler, setSession } from '..
 import { clearQueue, flushQueue, setQueueUser } from '../data/offlineQueue';
 import { clearTrackingCache } from '../data/trackingCache';
 import { loadJson, removeKey, saveJson } from '../lib/localStore';
+import { CONSENT_VERSION } from './consent';
 import { clearRefreshToken, loadRefreshToken, saveRefreshToken } from './storage';
 import { MoxieWidgets } from '../../modules/moxie-widgets';
 import { disableWidgets } from '../widgets/link';
@@ -116,7 +117,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setState((s) => (s.status === 'signedIn' ? { status: 'signedIn', user } : s));
       },
       giveConsent: async () => {
-        const user = await authed('/auth/me/consent', userSchema, { body: { consent: true } });
+        const user = await authed('/auth/me/consent', userSchema, {
+          body: { consent: true, version: CONSENT_VERSION },
+        });
         await saveJson(USER_KEY, user).catch(() => {});
         setState({ status: 'signedIn', user });
       },

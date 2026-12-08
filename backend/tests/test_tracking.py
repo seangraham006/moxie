@@ -276,6 +276,32 @@ def test_health_data_needs_explicit_consent(client):
     assert again == given
 
 
+def test_consent_records_the_wording_agreed_to(client):
+    dave = make_user(client, "dave@example.com", consent=False)
+    # Builds from before versioning send no version: they showed the first wording.
+    first = client.post("/auth/me/consent", json={"consent": True}, headers=dave).json()
+    assert first["health_consent_version"] == 1
+
+    # Agreeing to the newer wording records it, and when.
+    second = client.post("/auth/me/consent", json={"consent": True, "version": 2}, headers=dave).json()
+    assert second["health_consent_version"] == 2
+    assert second["health_consent_at"] >= first["health_consent_at"]
+    assert client.get("/auth/me", headers=dave).json()["health_consent_version"] == 2
+    assert client.get("/auth/me/export", headers=dave).json()["account"]["health_consent_version"] == 2
+
+    # An older build agreeing to the old wording again doesn't undo it...
+    again = client.post("/auth/me/consent", json={"consent": True}, headers=dave).json()
+    assert (again["health_consent_version"], again["health_consent_at"]) == (2, second["health_consent_at"])
+    # ...and versions the API doesn't know are refused.
+    for version in (0, 3):
+        assert client.post("/auth/me/consent", json={"consent": True, "version": version}, headers=dave).status_code == 422
+
+    # Entries need any consent, not the newest: a widget on version 1 keeps working.
+    erin = make_user(client, "erin@example.com")
+    assert client.get("/auth/me", headers=erin).json()["health_consent_version"] == 1
+    assert client.post("/check-ins", json={"energy": 3}, headers=erin).status_code == 201
+
+
 def test_export_contains_only_the_users_own_data(client, alice, bob):
     client.post("/check-ins", json={"mood": 4, "energy": 2}, headers=alice)
     yoga = client.post("/activity-types", json={"name": "Yoga", "measure": "duration"}, headers=alice).json()

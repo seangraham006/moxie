@@ -160,9 +160,15 @@ def me(user: CurrentUser) -> User:
 
 @router.post("/me/consent", response_model=UserOut)
 def give_consent(body: HealthConsent, user: CurrentUser, db: DbSession) -> User:
-    """Records explicit consent to storing health data. Keeps the first time it was given."""
-    if user.health_consent_at is None:
+    """Records explicit consent to the given wording of the consent screen.
+
+    Agreeing to a newer wording records it and when; agreeing again to the same (or an older)
+    one changes nothing, so the time stays when the current wording was first agreed to.
+    """
+    current = user.health_consent_version or (1 if user.health_consent_at else 0)
+    if body.version > current:
         user.health_consent_at = datetime.now(timezone.utc)
+        user.health_consent_version = body.version
         db.commit()
     return user
 
@@ -185,6 +191,7 @@ def export_data(user: CurrentUser, db: DbSession) -> dict:
             "created_at": user.created_at.isoformat(),
             "sign_in_methods": [m for m, on in (("password", user.password_hash), ("google", user.google_sub)) if on],
             "health_consent_at": user.health_consent_at.isoformat() if user.health_consent_at else None,
+            "health_consent_version": user.health_consent_version,
         },
         "check_ins": [CheckInOut.model_validate(c).model_dump(mode="json", exclude={"mental_fatigue"})
                       for c in own(CheckIn, CheckIn.recorded_at)],

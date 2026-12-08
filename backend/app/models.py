@@ -32,6 +32,9 @@ class User(Base):
     # When the user gave explicit consent to storing their mood, energy and activity data
     # (health data under GDPR). None: not given, so no check-ins or activity logs are accepted.
     health_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    # Which wording of the consent screen they agreed to (see CURRENT_CONSENT_VERSION in
+    # app/schemas.py); health_consent_at is when they agreed to that one.
+    health_consent_version: Mapped[int | None] = mapped_column(default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 

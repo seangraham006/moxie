@@ -2,6 +2,7 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
 import { AuthProvider, useAuth } from '../src/auth/AuthContext';
+import { hasCurrentConsent } from '../src/auth/consent';
 import { registerServiceWorker } from '../src/lib/serviceWorker';
 import { useOtaUpdates } from '../src/lib/useOtaUpdates';
 import { colors } from '../src/ui/common';
@@ -41,11 +42,12 @@ function Routes() {
         contentStyle: { backgroundColor: 'transparent' },
       }}
     >
-      {/* Health data needs explicit consent (GDPR article 9) before the app can be used. */}
-      <Stack.Protected guard={state.status === 'signedIn' && Boolean(state.user.health_consent_at)}>
+      {/* Health data needs explicit consent (GDPR article 9) to the current wording before the
+          app can be used; anyone who agreed to an older one is asked again. */}
+      <Stack.Protected guard={state.status === 'signedIn' && hasCurrentConsent(state.user)}>
         <Stack.Screen name="(app)" options={{ headerShown: false }} />
       </Stack.Protected>
-      <Stack.Protected guard={state.status === 'signedIn' && !state.user.health_consent_at}>
+      <Stack.Protected guard={state.status === 'signedIn' && !hasCurrentConsent(state.user)}>
         <Stack.Screen name="consent" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={state.status === 'signedOut'}>

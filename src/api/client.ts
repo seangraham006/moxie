@@ -13,6 +13,9 @@ const userSchema = z.object({
   email: z.string(),
   // When the user agreed to Moxie storing their health data; null until they have.
   health_consent_at: z.string().nullable().optional(),
+  // Which wording of the consent screen they agreed to (src/auth/consent.ts); missing from
+  // older APIs and accounts, meaning 1.
+  health_consent_version: z.number().nullable().optional(),
 });
 
 export { userSchema };
