@@ -91,7 +91,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           # Who may use Moxie (see backend/app/config.py). Required, so a missing variable can
           # never open sign-up to everyone.
-          ALLOWED_EMAILS: ${{ vars.ALLOWED_EMAILS || secrets.ALLOWED_EMAILS }}
+          ALLOWED_EMAILS: ${{ vars.ALLOWED_EMAILS }}
         run: |
           missing=""
           for name in VERCEL_TOKEN EXPO_TOKEN DATABASE_URL VERCEL_ORG_ID VERCEL_PROJECT_ID ALLOWED_EMAILS; do
@@ -133,7 +133,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           CORS_ORIGINS: ${{ secrets.CORS_ORIGINS }}
-          ALLOWED_EMAILS: ${{ vars.ALLOWED_EMAILS || secrets.ALLOWED_EMAILS }}
+          ALLOWED_EMAILS: ${{ vars.ALLOWED_EMAILS }}
         run: |
           for name in DATABASE_URL JWT_SECRET CORS_ORIGINS ALLOWED_EMAILS; do
             if [ -z "${!name}" ]; then
