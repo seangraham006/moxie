@@ -38,7 +38,29 @@ canonical unit (km, min, kg, l, kcal…), so entries in different units chart to
 The widgets do not need the React Native app to be running. A Save is written to a local queue
 straight away and uploaded by WorkManager when there is a network connection (retries with
 backoff; a client-generated id makes retries idempotent). Opening the app also flushes the queue
-and shows the newest check-in on the widget, including ones made on the web.
+and shows the newest check-in on the widget, including ones made on the web. An entry still
+queued after 7 days is dropped, since the API no longer accepts it.
+
+### Offline
+
+- **Opening offline:** the app remembers the signed-in account and the activity list, so it
+  opens on Log instead of the sign-in screen, and reconnects by itself.
+- **Saving offline:** check-ins and activities saved in the app go to an offline queue on the
+  device (Keystore-encrypted on Android, localStorage on the web), with a pink "pushed to the
+  offline queue" message and a pink banner under the header. The queue uploads on launch, on
+  returning to the app, and every 20 s while offline or while entries are waiting. Each entry
+  keeps the time it was saved and a client id, so a retry never saves it twice. Entries older
+  than 7 days are dropped (the API refuses them).
+- **Requests time out after 15 s**, so a weak signal can't leave a Save spinning; the entry is
+  queued instead.
+- **Signing out** tries to upload the queue first and warns before deleting anything still
+  waiting.
+- **The website** works offline after one online visit: a service worker (template in
+  `scripts/service-worker.js`, written to `dist/sw.js` by `npm run build:web`) keeps every file
+  of the site, so every tab opens offline, not only those already visited. Pages are fetched
+  network-first, so online reloads always get the latest deploy; a new deploy's files download
+  in the background and take over straight away, keeping the previous version's files for tabs
+  still running it. `/api` is never cached.
 
 ## Run
 
@@ -62,6 +84,9 @@ accident.
 npm ci
 npm run web
 ```
+
+`npm run build:web` builds the release website into `dist/` (what Vercel runs), including the
+offline service worker. The development server has no service worker.
 
 ### Android
 

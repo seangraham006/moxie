@@ -31,6 +31,11 @@ internal object ApiClient {
       .apply { timeZone = TimeZone.getTimeZone("UTC") }
       .format(Date(millis))
 
+  /** The API accepts new entries up to 7 days old; the margin allows for the upload itself. */
+  private const val MAX_AGE_MS = 7L * 24 * 3_600_000 - 10 * 60_000
+
+  private fun tooOld(item: WidgetStore.Pending) = System.currentTimeMillis() - item.atMillis > MAX_AGE_MS
+
   fun post(config: WidgetStore.Config, item: WidgetStore.Pending, includeTime: Boolean = true): PostResult {
     val body = JSONObject(item.body.toString()).put("client_id", item.clientId)
     if (includeTime) body.put("recorded_at", isoUtc(item.atMillis))
@@ -53,7 +58,9 @@ internal object ApiClient {
         200, 201 -> PostResult.Ok
         401 -> PostResult.Reject(unauthorized = true)
         // The device clock can run ahead of the server; retry once with the server's own time.
-        422 -> if (includeTime) post(config, item, includeTime = false) else PostResult.Reject(false)
+        // Not for an entry queued so long that the API refuses its date (it only accepts new
+        // entries up to 7 days old): sent without a time it would be dated today instead.
+        422 -> if (includeTime && !tooOld(item)) post(config, item, includeTime = false) else PostResult.Reject(false)
         408, 429 -> PostResult.Retry
         in 500..599 -> PostResult.Retry
         else -> PostResult.Reject(false)

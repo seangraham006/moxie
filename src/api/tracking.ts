@@ -97,7 +97,7 @@ export const tracking = {
     authed(`/check-ins${query({ since, limit: 2000 })}`, z.array(checkInSchema)),
   latestCheckIn: async () =>
     (await authed('/check-ins?limit=1', z.array(checkInSchema)))[0] ?? null,
-  addCheckIn: (body: { energy: number; recorded_at?: string }) =>
+  addCheckIn: (body: { energy: number; recorded_at?: string; client_id?: string }) =>
     authed('/check-ins', checkInSchema, { body }),
   updateCheckIn: (
     id: string,
@@ -122,6 +122,7 @@ export const tracking = {
     unit?: string;
     energy_effect: -1 | 0 | 1;
     recorded_at?: string;
+    client_id?: string;
   }) => authed('/activity-logs', activityLogSchema, { body }),
   updateActivityLog: (
     id: string,

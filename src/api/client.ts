@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { z } from 'zod';
+import { setOnline } from './connectivity';
 
 const tokenPairSchema = z.object({
   access_token: z.string(),
@@ -48,12 +49,22 @@ function apiUrl(): string {
 }
 export const API_URL = apiUrl().replace(/\/$/, '');
 
+/** React Native's Android networking has no timeouts, so a weak signal could hang a request for minutes. */
+const TIMEOUT_MS = 15_000;
+
+/** The request never reached the server, or no reply came back in time (status 0). */
+export function isNetworkError(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 0;
+}
+
 export async function request<T>(
   path: string,
   schema: z.ZodType<T> | null,
   init: { method?: string; body?: unknown; token?: string } = {},
 ): Promise<T> {
   let response: Response;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
     response = await fetch(`${API_URL}${path}`, {
       method: init.method ?? (init.body ? 'POST' : 'GET'),
@@ -62,10 +73,15 @@ export async function request<T>(
         ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}),
       },
       body: init.body ? JSON.stringify(init.body) : undefined,
+      signal: controller.signal,
     });
   } catch {
+    setOnline(false);
     throw new ApiError(0, 'Cannot reach the server');
+  } finally {
+    clearTimeout(timer);
   }
+  setOnline(true);
   if (!response.ok) {
     let detail = 'Request failed';
     try {

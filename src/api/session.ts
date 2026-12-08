@@ -22,6 +22,14 @@ export function setSession(pair: TokenPair | null) {
   session = pair ? toSession(pair) : null;
 }
 
+/**
+ * Started offline: keeps the stored refresh token without an access token, so the first request
+ * once the server is reachable refreshes the session (or signs out if the server rejects it).
+ */
+export function restoreOfflineSession(refreshToken: string) {
+  session = { accessToken: '', expiresAt: 0, refreshToken };
+}
+
 export function setExpiredHandler(handler: (() => void) | null) {
   onExpired = handler;
 }

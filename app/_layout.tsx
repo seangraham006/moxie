@@ -2,6 +2,7 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
 import { AuthProvider, useAuth } from '../src/auth/AuthContext';
+import { registerServiceWorker } from '../src/lib/serviceWorker';
 import { useOtaUpdates } from '../src/lib/useOtaUpdates';
 import { colors } from '../src/ui/common';
 import { SpaceBackground } from '../src/ui/SpaceBackground';
@@ -53,6 +54,8 @@ function Routes() {
     </Stack>
   );
 }
+
+registerServiceWorker();
 
 export default function RootLayout() {
   useOtaUpdates();

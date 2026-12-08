@@ -1,5 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityType, Measure, tracking } from '../api/tracking';
+import { useAuth } from '../auth/AuthContext';
+import { loadTrackingCache, saveTrackingCache } from './trackingCache';
 
 type TrackingContextValue = {
   /** Every activity, hidden ones included (History still shows their entries). */
@@ -26,22 +28,39 @@ export function TrackingProvider({ children }: { children: React.ReactNode }) {
   const [entriesVersion, setEntriesVersion] = useState(0);
   const entriesChanged = useCallback(() => setEntriesVersion((v) => v + 1), []);
 
+  const { state } = useAuth();
+  const userId = state.status === 'signedIn' ? state.user.id : null;
+  const haveData = useRef(false);
+
   const reload = useCallback(async () => {
     try {
       const [t, m] = await Promise.all([tracking.activityTypes(), tracking.measures()]);
       setTypes(t);
       setMeasures(m);
       setError(null);
+      haveData.current = true;
+      if (userId) await saveTrackingCache({ userId, types: t, measures: m }).catch(() => {});
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load activities');
+      // Keep showing the saved list when offline; only an empty screen needs the error.
+      if (!haveData.current) setError(e instanceof Error ? e.message : 'Could not load activities');
     } finally {
       setLoaded(true);
     }
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
-    reload();
-  }, [reload]);
+    (async () => {
+      // Show the list saved last time straight away (and offline), then fetch the current one.
+      const cached = userId ? await loadTrackingCache(userId) : null;
+      if (cached && !haveData.current) {
+        setTypes(cached.types);
+        setMeasures(cached.measures);
+        haveData.current = true;
+        setLoaded(true);
+      }
+      await reload();
+    })();
+  }, [reload, userId]);
 
   const value = useMemo(
     () => ({

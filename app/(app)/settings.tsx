@@ -5,6 +5,8 @@ import { Linking, Platform, Pressable, ScrollView, Share, Text, View } from 'rea
 import { MoxieWidgets } from '../../modules/moxie-widgets';
 import { PRIVACY_URL } from '../../src/api/client';
 import { useAuth } from '../../src/auth/AuthContext';
+import { flushQueue, queuedCount } from '../../src/data/offlineQueue';
+import { confirmAction } from '../../src/lib/confirm';
 import { formatDateTime } from '../../src/lib/dates';
 import { release } from '../../src/lib/release';
 import { disableWidgets, enableWidgets } from '../../src/widgets/link';
@@ -206,6 +208,28 @@ function DeleteAccountCard() {
 
 export default function SettingsScreen() {
   const { state, signOut } = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
+
+  // Signing out deletes this device's offline queue: upload it first, or warn what would be lost.
+  async function handleSignOut() {
+    setSigningOut(true);
+    try {
+      await flushQueue().catch(() => 0);
+      const n = queuedCount();
+      if (n > 0) {
+        const what = n === 1 ? '1 entry saved offline hasn’t' : `${n} entries saved offline haven’t`;
+        const ok = await confirmAction(
+          'Sign out?',
+          `${what} been uploaded yet and will be deleted from this device.`,
+          'Sign out',
+        );
+        if (!ok) return;
+      }
+      await signOut();
+    } finally {
+      setSigningOut(false);
+    }
+  }
   return (
     <ScrollView contentContainerStyle={styles.screen}>
       <View style={styles.column}>
@@ -213,7 +237,7 @@ export default function SettingsScreen() {
           <Text style={{ fontSize: 16, color: colors.text }}>
             {state.status === 'signedIn' ? state.user.email : ''}
           </Text>
-          <Button title="Sign out" variant="secondary" onPress={signOut} />
+          <Button title="Sign out" variant="secondary" onPress={handleSignOut} busy={signingOut} />
         </Card>
         {MoxieWidgets.available && <WidgetsCard />}
         {Platform.OS !== 'web' && <VersionCard />}

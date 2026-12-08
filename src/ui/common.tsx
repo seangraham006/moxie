@@ -29,6 +29,9 @@ export const colors = {
   background: '#0a0d2e',
   chrome: '#0b0f33',
   danger: '#ff5c7a',
+  /** Offline: entries waiting on this device to be uploaded. */
+  offline: '#ff7ac8',
+  offlineLight: 'rgba(255, 122, 200, 0.16)',
   mood: '#4ee6c8',
   energy: '#ff8a4c',
   series: ['#5b8cff', '#b46bff', '#ffc94d', '#ff5ca8', '#5ee38f', '#3fd0ff', '#a0a8d0'],
@@ -203,6 +206,16 @@ export function SavedText({ message }: { message: string | null }) {
     >
       <Text style={styles.savedText}>✦ {message}</Text>
     </Animated.View>
+  );
+}
+
+/** Pink: the entry is kept on this device and will be uploaded once the server is reachable. */
+export function QueuedText({ message }: { message: string | null }) {
+  if (!message) return null;
+  return (
+    <View style={[styles.saved, { backgroundColor: colors.offlineLight }]}>
+      <Text style={[styles.savedText, { color: colors.offline }]}>⇡ {message}</Text>
+    </View>
   );
 }
 

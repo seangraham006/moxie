@@ -3,10 +3,11 @@ import { useEffect, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { ApiError } from '../../api/client';
 import { tracking } from '../../api/tracking';
+import { saveOrQueue } from '../../data/offlineQueue';
 import { useTracking } from '../../data/TrackingContext';
 import { formatAmount, formatNumber, formatTime } from '../../lib/dates';
 import { validateValue } from '../../lib/validation';
-import { Button, Card, colors, ErrorText, Label, SavedText, styles } from '../common';
+import { Button, Card, colors, ErrorText, Label, QueuedText, SavedText, styles } from '../common';
 import { describeEffect, EnergyEffect, EnergyEffectInput } from '../EnergyEffectInput';
 import { ScaleInput } from '../ScaleInput';
 import { Select } from '../Select';
@@ -27,6 +28,7 @@ export function ActivityCard({ prefill, onSaved }: { prefill: Prefill | null; on
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  const [queued, setQueued] = useState<string | null>(null);
 
   const type = types.find((t) => t.id === typeId) ?? null;
   const measure = type ? measureFor(type) : undefined;
@@ -37,6 +39,7 @@ export function ActivityCard({ prefill, onSaved }: { prefill: Prefill | null; on
     setUnit(next?.default_unit ?? '');
     setText('');
     setSaved(null);
+    setQueued(null);
     setError(null);
   }
 
@@ -61,6 +64,7 @@ export function ActivityCard({ prefill, onSaved }: { prefill: Prefill | null; on
     setEffect(null);
     setWhen(NOW);
     setSaved(null);
+    setQueued(null);
     setError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefill]);
@@ -75,14 +79,22 @@ export function ActivityCard({ prefill, onSaved }: { prefill: Prefill | null; on
     setBusy(true);
     setError(null);
     try {
-      const item = await tracking.addActivityLog({
+      const entry = {
         activity_type_id: type.id,
         value: parsed.value,
         unit,
         energy_effect: effect,
         recorded_at: time.at,
-      });
-      setSaved(`Saved · ${type.name} ${formatAmount(parsed.value, unit)} · ${describeEffect(effect)} at ${formatTime(item.recorded_at)}`);
+      };
+      const result = await saveOrQueue('/activity-logs', entry, (body) => tracking.addActivityLog({ ...entry, ...body }));
+      const what = `${type.name} ${formatAmount(parsed.value, unit)} · ${describeEffect(effect)}`;
+      if ('saved' in result) {
+        setSaved(`Saved · ${what} at ${formatTime(result.saved.recorded_at)}`);
+        setQueued(null);
+      } else {
+        setQueued(`Offline · ${what} pushed to the offline queue; it uploads when you’re back online`);
+        setSaved(null);
+      }
       setText('');
       setEffect(null);
       setWhen(NOW);
@@ -133,6 +145,7 @@ export function ActivityCard({ prefill, onSaved }: { prefill: Prefill | null; on
           <WhenPicker value={when} onChange={setWhen} />
           <ErrorText message={error} />
           <SavedText message={saved} />
+          <QueuedText message={queued} />
           <Button title="Save activity" onPress={save} busy={busy} disabled={!type} />
         </>
       )}
