@@ -160,28 +160,31 @@ jobs:
           exit 1
 
       # The tests prove the code enforces ALLOWED_EMAILS; this proves the live site got a list.
-      # Signs up with a random address that can't be on it and expects "invite-only". If it gets
-      # in, the account it made is deleted at once and the release fails.
+      # Signs up with a random address that can't be on it and expects "invite-only". An account
+      # that gets in is deleted at once. Vercel can serve the previous deployment for a little
+      # while after a deploy, so it tries a few times before failing the release.
       - name: Check sign-up is invite-only
         run: |
-          email="allowlist-check-${GITHUB_RUN_ID}-$(openssl rand -hex 6)@example.com"
-          password=$(openssl rand -hex 16)
-          body=$(jq -n --arg e "$email" --arg p "$password" '{email: $e, password: $p}')
-          status=$(curl -sS -o response.json -w '%{http_code}' -X POST "$SITE/api/auth/register" \
-            -H 'Content-Type: application/json' -d "$body")
-          if [ "$status" = 403 ] && jq -e '.detail | test("invite-only")' response.json > /dev/null; then
-            echo "Sign-up is invite-only: an unlisted address was refused."
-            echo "Sign-up: invite-only (checked)" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          if [ "$status" = 201 ]; then
-            token=$(jq -r .access_token response.json)
-            curl -sS -o /dev/null -w 'Removed the test account: HTTP %{http_code}\n' -X DELETE \
-              "$SITE/api/auth/me" -H "Authorization: Bearer $token"
-            echo "::error::$SITE let an address that isn't on ALLOWED_EMAILS sign up. Check the variable in the $STAGE environment isn't blank, then re-run."
-          else
-            echo "::error::Sign-up check got HTTP $status instead of 403 invite-only from $SITE."
-          fi
+          for attempt in 1 2 3 4 5 6; do
+            email="allowlist-check-${GITHUB_RUN_ID}-$(openssl rand -hex 6)@example.com"
+            body=$(jq -n --arg e "$email" --arg p "$(openssl rand -hex 16)" '{email: $e, password: $p}')
+            status=$(curl -sS -o response.json -w '%{http_code}' -X POST "$SITE/api/auth/register" \
+              -H 'Content-Type: application/json' -d "$body")
+            if [ "$status" = 403 ] && jq -e '.detail | test("invite-only")' response.json > /dev/null; then
+              echo "Sign-up is invite-only: an unlisted address was refused (attempt $attempt)."
+              echo "Sign-up: invite-only (checked)" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            if [ "$status" = 201 ]; then
+              token=$(jq -r .access_token response.json)
+              curl -sS -o /dev/null -w "Attempt $attempt: got in; removed the account (HTTP %{http_code})\n" \
+                -X DELETE "$SITE/api/auth/me" -H "Authorization: Bearer $token"
+            else
+              echo "Attempt $attempt: HTTP $status"
+            fi
+            sleep 15
+          done
+          echo "::error::$SITE still lets an address that isn't on ALLOWED_EMAILS sign up (or didn't answer 403). Check the variable in the $STAGE environment isn't blank, then re-run."
           exit 1
 
       - name: Decide how to ship the phone app
