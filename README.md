@@ -146,7 +146,7 @@ to the `main` branch:
 | `JWT_SECRET`, `CORS_ORIGINS` | secret, optional | copied to Vercel when set; otherwise Vercel's value stays |
 | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | variable (or secret) | which Vercel project to deploy |
 | `PLAY_SUBMIT` | variable, optional | `true` sends new builds to Google Play instead of making an APK |
-| `ALLOWED_EMAILS` | variable, **required** | who may use Moxie (comma-separated emails), copied to Vercel; see below |
+| `ALLOWED_EMAILS` | variable (or secret), **required** | who may use Moxie (comma-separated emails), copied to Vercel; see below |
 
 **Who can use Moxie** is set per environment by `ALLOWED_EMAILS`. Only those addresses can create
 an account (password or Google sign-in) and add or change entries; anyone else who already has
